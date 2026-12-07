@@ -595,7 +595,12 @@ function readEditorSlide(row){
  return {...config,activity,activityId:activity.id,name:activity.name,emoji:activity.emoji,slideNumber:rows.indexOf(row)+1};
 }
 function collectEditorSlides(){
- return [...$('questionList').querySelectorAll('.question-row')].map(readEditorSlide).filter(Boolean);
+ const editorRows=[...$('questionList').querySelectorAll('.question-row')];
+ if(editorRows.length)return editorRows.map(readEditorSlide).filter(Boolean);
+ return (currentRoom?.quiz?.questions||[]).map((saved,index)=>{
+  const activity=activities.find(item=>item.id===Number(saved.activityId));
+  return {...saved,activity:activity||{playerAction:''},slideNumber:index+1};
+ });
 }
 function safeMediaNode(container,url,type){
  container.replaceChildren();
@@ -743,14 +748,16 @@ function mountPresentationWorkspace(){
   '<section id="projectionScoreStage" class="projection-score-stage" hidden><div class="projection-score-title"><span>🏆</span><h2>טבלת מובילים</h2><p>הדירוג לפי הניקוד שנשמר לכל משתתף בחדר.</p></div><div id="projectionLeaderboard" class="projection-leaderboard"></div><p class="projection-score-note">הערה: חישוב ועדכון ניקוד אוטומטי לפי תשובות עדיין בפיתוח. כרגע מוצג הניקוד הקיים בנתוני המשתתפים.</p></section></main>',
   '<footer class="projection-footer"><button id="projectionPrev" type="button" class="projection-nav-button">→ הקודם</button><div><button id="projectionShowScores" type="button" class="projection-score-button">הצגת ניקוד ודירוג</button><button id="projectionNext" type="button" class="projection-next-button" hidden>לשקופית הבאה ←</button></div></footer>'
  ].join('');
- root.replaceChildren(workspace,footer,participantModal,projection);root.dataset.presentationMounted='true';
+ root.replaceChildren(workspace,footer);document.body.append(participantModal,projection);root.dataset.presentationMounted='true';
 
  $('participantPreviewBtn').addEventListener('click',renderParticipantPreview);
  $('participantPreviewClose').addEventListener('click',closeParticipantPreview);
  participantModal.addEventListener('click',event=>{if(event.target===participantModal)closeParticipantPreview()});
  $('projectionOpenBtn').addEventListener('click',openProjectionScreen);
  $('projectionClose').addEventListener('click',closeProjectionScreen);
+ $('lobbyProjectionBtn')?.addEventListener('click',openProjectionScreen);
  $('projectionShowScores').addEventListener('click',()=>{projectionPhase='scores';renderProjectionScreen()});
+ $('projectionShowScores').textContent='סיום השקופית והצגת ניקוד ←';
  $('projectionNext').addEventListener('click',()=>{
   const slides=collectEditorSlides();
   if(projectionIndex<slides.length-1){projectionIndex++;projectionPhase='slide';renderProjectionScreen()}
