@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#6c63ff"><title>QUIZZA – משחקים חכם, נהנים ביחד</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261207-activity-help-answers-v4">
+<link rel="stylesheet" href="styles.css?v=20261207-host-account-flow-v2">
 </head>
 <body>
 <div class="app-shell">
@@ -20,7 +20,7 @@
     <div class="sidebar-bottom"><div class="mini-profile"><div class="profile-avatar">✨</div><div><b>סביבת יצירה</b><small>ברוכים הבאים ל־QUIZZA</small></div></div><span class="version">גרסת התחלה · 0.1</span></div>
   </aside>
   <main class="main">
-    <header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="פתיחת תפריט">☰</button><div class="breadcrumb">QUIZZA <span>/</span> <b id="crumb">ראשי</b></div><div class="top-actions"><span class="live-dot"></span><span class="top-status">סביבת עבודה</span><button class="avatar-small">✨</button></div></header>
+    <header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="פתיחת תפריט">☰</button><div class="breadcrumb">QUIZZA <span>/</span> <b id="crumb">ראשי</b></div><div class="top-actions"><span class="live-dot"></span><span class="top-status" id="topStatus">סביבת עבודה</span><span id="hostProfileName" class="host-profile-name" hidden></span><button class="sign-out-btn" id="signOutBtn" type="button" hidden>יציאה</button><button class="avatar-small">✨</button></div></header>
     <section class="page active" id="page-home">
       <div class="hero"><div class="hero-copy"><span class="eyebrow">הופכים כל מפגש לחוויה</span><h1>מוכנים לשחק<br><em>בגדול?</em></h1><p>יוצרים חידונים, מפעילים את כולם ונהנים מחוויה אינטראקטיבית אחת.</p><div class="hero-actions"><button class="btn btn-white" data-go="create">＋ יצירת חידון חדש</button><button class="btn btn-glass" data-go="join">הצטרפות למשחק ←</button></div></div><div class="hero-art" aria-hidden="true"><div class="float-card card-one">⭐ <b>וואו!</b></div><div class="float-card card-two">🎯</div><div class="hero-orbit"><div class="hero-emoji">🎮</div></div><div class="float-card card-three">🏆 <b>כל הכבוד!</b></div><span class="spark spark-a">✦</span><span class="spark spark-b">✧</span></div></div>
       <div class="section-heading"><div><span class="eyebrow">מתחילים כאן</span><h2>מה בא לכם לעשות?</h2></div></div>
@@ -96,6 +96,21 @@
   </main>
 </div>
 <div class="modal-backdrop" id="activityModal"><div class="modal"><button class="modal-close" id="closeModal">×</button><span class="eyebrow">בוחרים פעילות</span><h2>מה נוסיף לחידון?</h2><input class="field" id="activitySearch" placeholder="חיפוש סוג פעילות…"><div class="category-tabs" id="categoryTabs"><button class="selected" data-cat="all">הכול</button><button data-cat="knowledge">ידע</button><button data-cat="interactive">אינטראקטיבי</button><button data-cat="creative">יצירה ומדיה</button></div><div class="activity-picker" id="activityPicker"></div></div></div>
+
+<div class="login-gate visible" id="loginGate">
+  <div class="login-card">
+    <div class="login-brand"><span class="brand-mark">Q</span><strong>QUIZZA<span class="brand-dot">.</span></strong></div>
+    <span class="eyebrow">סביבת יצירה אישית</span>
+    <h1>ברוכים הבאים ל־QUIZZA</h1>
+    <p>כל מנחה נכנס לחשבון האישי שלו ורואה את החידונים שלו בלבד.</p>
+    <button class="btn btn-primary btn-wide google-login-btn" id="googleSignInBtn" type="button"><span aria-hidden="true">G</span> כניסה למנחים באמצעות Google</button>
+    <div class="login-separator"><span>או</span></div>
+    <button class="btn btn-outline btn-wide" id="guestJoinBtn" type="button">אני משתתף/ת – הצטרפות למשחק</button>
+    <p class="login-error" id="loginError" role="alert"></p>
+    <small class="login-note">החידונים נשמרים לפי חשבון המנחה. משתתפים יכולים להצטרף בלי חשבון Google.</small>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=20261207-activity-help-answers-v4"></script>
+<script type="module" src="app.js?v=20261207-host-account-flow-v2"></script>
 </body></html>
