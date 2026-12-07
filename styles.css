@@ -173,3 +173,6 @@
  .slide-inspector #questionEditor>*{grid-column:auto}
  .slide-inspector .guide-two-columns{grid-template-columns:1fr}
 }
+
+#page-lobby #lobbyProjectionBtn{margin:9px 5px 0}
+#page-lobby #startDemo{margin:12px 5px 0}
