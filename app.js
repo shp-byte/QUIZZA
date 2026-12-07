@@ -163,7 +163,7 @@ function renderQuizCards(container,quizzes){
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openEditor(){
   if(!isHostUser()){$('loginGate').classList.add('visible');return}
-  currentQuizId=null;closeQuestionEditor();
+  currentQuizId=null;closeQuestionEditor();selectedSlideRow=null;
   $('quizName').value='';$('quizDescription').value='';
   $('questionList').innerHTML='<div class="empty-questions"><span>🧩</span><b>החידון מתחיל כאן</b><small>הוסיפו את הפעילות הראשונה שלכם</small></div>';
   $('questionCount').textContent='0 פעילויות';$('editorTitle').textContent='יצירת חידון חדש';
@@ -190,6 +190,8 @@ function editQuiz(quiz){
   updateQuestionCount();
   $('editorTitle').textContent='עריכת חידון';
   showPage('create');
+  const firstSlide=$('questionList').querySelector('.question-row');
+  if(firstSlide)openQuestionEditor(firstSlide);else renderCurrentSlidePreview();
   toast('החידון נפתח לעריכה');
 }
 document.querySelectorAll('[data-go="create"]').forEach(b=>b.addEventListener('click',openEditor));
@@ -215,20 +217,14 @@ document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()
   renderPicker();
 }));
 
-let editingRow=null;
+let editingRow=null, selectedSlideRow=null;
 function questionDefaults(activity){
   const defaults={
-    1:{mode:'standard',answers:['תשובה א','תשובה ב','תשובה ג','תשובה ד'],correct:['תשובה א']},
-    3:{mode:'text',answers:[],correct:[]},
-    5:{answers:['שלב ראשון','שלב שני','שלב שלישי'],correct:[]},
-    6:{pairs:[{left:'מושג א',right:'הגדרה א'},{left:'מושג ב',right:'הגדרה ב'}]},
-    8:{mode:'emoji',answers:['תשובה א','תשובה ב','תשובה ג'],correct:['תשובה א']},
-    10:{mode:'word_cloud',answers:[],correct:[]},
-    11:{mode:'poll',answers:['אפשרות א','אפשרות ב','אפשרות ג'],correct:[]},
-    20:{answers:['אפשרות א','אפשרות ב','אפשרות ג','אפשרות ד']},
-    21:{answers:['ידע כללי','מדע','היסטוריה','תרבות']},
-    22:{answers:['רמז ראשון','רמז שני','רמז שלישי']},
-    28:{answers:[],correct:[]}
+    1:{mode:'standard',answers:['','','',''],correct:[]},3:{mode:'text',answers:[],correct:[]},
+    5:{answers:['','',''],correct:[]},6:{pairs:[{left:'',right:''},{left:'',right:''}]},
+    8:{mode:'emoji',answers:['','',''],correct:[]},10:{mode:'word_cloud',answers:[],correct:[]},
+    11:{mode:'poll',answers:['','',''],correct:[]},20:{answers:['','','','']},
+    21:{answers:['','','','']},22:{answers:['','','']},28:{answers:[],correct:[]}
   };
   const preset=defaults[activity.id]||{answers:[],correct:[]};
   return {mode:preset.mode|| (activity.modes?.[0]?.value||''),prompt:'',answers:[...(preset.answers||[])],correct:[...(preset.correct||[])],pairs:(preset.pairs||[]).map(p=>({...p})),time:20,points:100,explanation:'',mediaType:activity.mediaDefault||'image',mediaUrl:'',secondMediaUrl:'',expectedAnswer:''};
@@ -265,7 +261,9 @@ function renderAnswerRows(activity,answers,correct){
   $('questionOptionsHint').textContent=activity.optionsHint||(activity.correctAnswers?'סמנו בתיבה שליד כל אפשרות אם היא תשובה נכונה. אפשר לסמן יותר מאחת.':'הוסיפו כל פריט בתיבה נפרדת. הסדר חשוב רק בסוגי פעילות שבהם צוין.');
   const showCorrect=!!activity.correctAnswers;
   $('questionOptionsList').innerHTML=(answers||[]).map((answer,index)=>{
-    const text=typeof answer==='string'?answer:(answer.text||'');
+    const rawText=typeof answer==='string'?answer:(answer.text||'');
+    const sampleHints=['תשובה א','תשובה ב','תשובה ג','תשובה ד','אפשרות א','אפשרות ב','אפשרות ג','אפשרות ד','שלב ראשון','שלב שני','שלב שלישי','ידע כללי','מדע','היסטוריה','תרבות','רמז ראשון','רמז שני','רמז שלישי'];
+    const text=sampleHints.includes(rawText)?'':rawText;
     const isCorrect=(correct||[]).includes(text);
     return '<div class="answer-editor-row" data-index="'+index+'"><span class="answer-index">'+(index+1)+'</span><input class="field answer-option-input" type="text" value="'+escapeHtml(text)+'" placeholder="כתבו אפשרות '+(index+1)+'"><label class="answer-correct-toggle" '+(showCorrect?'':'hidden')+'><input class="answer-correct-input" type="checkbox" '+(isCorrect?'checked':'')+'><span>תשובה נכונה</span></label><div class="answer-row-actions"><button type="button" class="answer-move" data-move="-1" title="הזזה למעלה">↑</button><button type="button" class="answer-move" data-move="1" title="הזזה למטה">↓</button><button type="button" class="answer-remove" title="הסרת אפשרות">×</button></div></div>';
   }).join('');
@@ -289,7 +287,7 @@ function createQuestionRow(activity,config){
   row.dataset.config=JSON.stringify(config);
   const prompt=config.prompt||'טרם נוסחה השאלה';
   row.innerHTML='<button class="q-open" type="button"><span class="q-emoji">'+activity.emoji+'</span><span class="q-info"><b>'+escapeHtml(activity.name)+'</b><small>'+escapeHtml(prompt)+'</small></span><span class="edit-label">עריכה ✎</span></button><button class="q-delete" type="button" title="הסרה" aria-label="הסרת פעילות">×</button>';
-  row.querySelector('.q-delete').addEventListener('click',()=>{if(editingRow===row)closeQuestionEditor();row.remove();updateQuestionCount()});
+  row.querySelector('.q-delete').addEventListener('click',()=>{if(editingRow===row)closeQuestionEditor();if(selectedSlideRow===row)selectedSlideRow=null;row.remove();updateQuestionCount();if(typeof renderCurrentSlidePreview==='function')renderCurrentSlidePreview()});
   return row;
 }
 function addActivity(id){
@@ -364,6 +362,7 @@ function updateDynamicEditorFields(activity,config){
 }
 function openQuestionEditor(row){
   editingRow=row;
+  selectedSlideRow=row;
   const activity=activities.find(x=>x.id===Number(row.dataset.activity));
   const config=JSON.parse(row.dataset.config||'{}');
   $('questionEditor').hidden=false;
@@ -376,6 +375,7 @@ function openQuestionEditor(row){
   updateDynamicEditorFields(activity,config);
   document.querySelectorAll('.question-row').forEach(item=>item.classList.toggle('editing',item===row));
   $('questionEditor').scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(typeof renderCurrentSlidePreview==='function')renderCurrentSlidePreview();
 }
 function closeQuestionEditor(){
   editingRow=null;
@@ -422,6 +422,7 @@ $('saveQuestion').addEventListener('click',()=>{
   editingRow.dataset.config=JSON.stringify(config);
   editingRow.querySelector('.q-info small').textContent='נערך · '+config.prompt;
   closeQuestionEditor();
+  if(typeof renderCurrentSlidePreview==='function')renderCurrentSlidePreview();
   toast('הפעילות עודכנה');
 });
 $('cancelQuestion').addEventListener('click',closeQuestionEditor);
@@ -554,5 +555,56 @@ function showDemoQuestion(){
   $('nextActivity').textContent=currentQuestion>=((currentRoom.quiz?.questions?.length||demoQuestions.length)-1)?'לסיום המשחק ←':'הפעילות הבאה ←';
 }
 $('startDemo').addEventListener('click',()=>{currentQuestion=0;showPage('play');showDemoQuestion()});$('nextActivity').addEventListener('click',()=>{currentQuestion++;const total=currentRoom.quiz?.questions?.length||demoQuestions.length;if(currentQuestion>=total){showPage('results')}else showDemoQuestion()});
+
+function mountPresentationWorkspace(){
+ const root=document.querySelector('#page-create .editor-layout');
+ if(!root||root.dataset.presentationMounted==='true')return;
+ const main=root.querySelector('.editor-main');if(!main)return;
+ const panels=[...main.querySelectorAll(':scope > .panel')],detailsPanel=panels[0],activityPanel=panels[1],settingsPanel=panels[2];
+ const footer=main.querySelector('.editor-footer'),questionList=$('questionList'),questionCount=$('questionCount'),questionEditor=$('questionEditor'),addQuestion=$('addQuestion');
+ if(!detailsPanel||!activityPanel||!settingsPanel||!footer||!questionList||!questionEditor||!addQuestion)return;
+ const workspace=document.createElement('div');workspace.className='presentation-workspace';
+ workspace.innerHTML=[
+ '<aside class="slide-navigator"><div class="slide-navigator-head"><div><b>השקופיות שלי</b><small>כל פעילות היא שקופית</small></div><span id="slideCountBadge" class="count-pill">0</span></div>',
+ '<div id="slideListMount"></div><div id="slideAddMount"></div><div class="slide-nav-tip">לחצו על שקופית כדי לערוך אותה. כל פעילות בחידון היא שקופית נפרדת.</div></aside>',
+ '<main class="slide-workarea"><div class="slide-workarea-head"><div><span class="eyebrow">תצוגת שקופית</span><b id="slideCanvasTitle">עדיין לא נבחרה שקופית</b></div><span class="preview-indicator">תצוגה מקדימה למשתתפים</span></div>',
+ '<div class="slide-canvas-shell"><div class="slide-canvas-empty" id="slideCanvasEmpty"><span>🪄</span><b>השקופית שלך תופיע כאן</b><p>בחרו פעילות מהרשימה או הוסיפו שקופית חדשה כדי להתחיל.</p></div>',
+ '<div class="slide-preview" id="slidePreview" hidden><div class="slide-preview-top"><span class="slide-preview-brand">QUIZZA</span><span id="slidePreviewType"></span></div>',
+ '<div class="slide-preview-content"><h2 id="slidePreviewPrompt">השאלה תופיע כאן</h2><div id="slidePreviewMedia" class="slide-preview-media" hidden></div><div id="slidePreviewAnswers" class="slide-preview-answers"></div><p id="slidePreviewInstruction" class="slide-preview-instruction"></p></div>',
+ '<div class="slide-preview-bottom"><span>הצטרפו באמצעות קוד המשחק</span><span id="slidePreviewNumber">שקופית 1</span></div></div></div><div class="slide-stage-caption">כך תיראה השקופית על מסך ההקרנה. זוהי תצוגה מקדימה של התוכן והעיצוב.</div></main>',
+ '<aside class="slide-inspector"><div class="slide-inspector-heading"><b>עריכת שקופית</b><span id="slideInspectorType">בחרו פעילות</span></div><div id="slideEditorMount"></div>',
+ '<details class="deck-details"><summary>פרטי החידון והגדרות המשחק</summary><div id="deckDetailsMount"></div></details>',
+ '<div class="slide-inspector-advice"><b>טיפ</b><span>כל פעילות שתוסיפו תופיע כשקופית נפרדת ברשימה.</span></div></aside>'
+ ].join('');
+ workspace.querySelector('#slideListMount').append(questionList,questionCount);
+ workspace.querySelector('#slideAddMount').append(addQuestion);
+ workspace.querySelector('#slideEditorMount').append(questionEditor);
+ workspace.querySelector('#deckDetailsMount').append(detailsPanel,settingsPanel);
+ root.replaceChildren(workspace,footer);root.dataset.presentationMounted='true';
+ questionEditor.addEventListener('input',renderCurrentSlidePreview);
+ questionEditor.addEventListener('change',renderCurrentSlidePreview);
+ renderCurrentSlidePreview();
+}
+function renderCurrentSlidePreview(){
+ const empty=$('slideCanvasEmpty'),preview=$('slidePreview');if(!empty||!preview)return;
+ const row=editingRow||selectedSlideRow;
+ if(!row||!row.isConnected){empty.hidden=false;preview.hidden=true;if($('slideCanvasTitle'))$('slideCanvasTitle').textContent='עדיין לא נבחרה שקופית';if($('slideInspectorType'))$('slideInspectorType').textContent='בחרו פעילות';return}
+ const activity=activities.find(item=>item.id===Number(row.dataset.activity));if(!activity){empty.hidden=false;preview.hidden=true;return}
+ empty.hidden=true;preview.hidden=false;
+ const stored=JSON.parse(row.dataset.config||'{}'),isEditing=editingRow===row;
+ $('slideCanvasTitle').textContent=activity.name;$('slideInspectorType').textContent=activity.name;$('slidePreviewType').textContent=activity.name;
+ $('slidePreviewPrompt').textContent=(isEditing?$('questionPrompt').value.trim():(stored.prompt||''))||'השאלה שלך תופיע כאן';
+ const slideNo=[...$('questionList').querySelectorAll('.question-row')].indexOf(row)+1;$('slidePreviewNumber').textContent='שקופית '+Math.max(1,slideNo);
+ const media=$('slidePreviewMedia');media.innerHTML='';media.hidden=true;
+ const mediaUrl=isEditing?$('questionMediaUrl').value.trim():(stored.mediaUrl||''),mediaType=isEditing?$('questionMediaType').value:(stored.mediaType||'image');
+ if(mediaUrl){try{const url=new URL(mediaUrl);if(['http:','https:'].includes(url.protocol)){media.hidden=false;if(mediaType==='audio'){const el=document.createElement('audio');el.controls=true;el.src=url.href;media.append(el)}else if(mediaType==='video'){const el=document.createElement('video');el.controls=true;el.src=url.href;el.playsInline=true;media.append(el)}else{const el=document.createElement('img');el.src=url.href;el.alt='תמונה בשקופית';media.append(el)}}}catch{}}
+ const area=$('slidePreviewAnswers');area.innerHTML='';
+ const answers=isEditing?[...$('questionOptionsList').querySelectorAll('.answer-option-input')].map(input=>input.value.trim()).filter(Boolean):(stored.answers||[]).filter(Boolean);
+ if(answers.length){answers.forEach((answer,index)=>{const tile=document.createElement('div');tile.className='slide-preview-answer';const letter=document.createElement('span');letter.textContent=String.fromCharCode(65+index);const text=document.createElement('b');text.textContent=answer;tile.append(letter,text);area.append(tile)})}
+ else if(activity.id===6){const pairs=isEditing?[...$('questionPairsList').querySelectorAll('.pair-editor-row')].map(row=>[row.querySelector('.pair-left').value.trim(),row.querySelector('.pair-right').value.trim()]):(stored.pairs||[]).map(pair=>[pair.left||'',pair.right||'']);pairs.filter(pair=>pair[0]||pair[1]).forEach((pair,index)=>{const tile=document.createElement('div');tile.className='slide-preview-answer';const text=document.createElement('b');text.textContent=(pair[0]||'פריט '+(index+1))+' ↔ '+(pair[1]||'בן זוג');tile.append(text);area.append(tile)})}
+ else{const mode=isEditing?$('questionMode')?.selectedOptions?.[0]?.textContent:(stored.mode||'');if(mode){const badge=document.createElement('div');badge.className='slide-preview-mode';badge.textContent=mode;area.append(badge)}}
+ $('slidePreviewInstruction').textContent=activity.playerAction||'';
+}
+
 if(!isFirebaseConfigured){$('topStatus').textContent='תצוגה מקדימה';}
-renderRecent();renderAvatars();
+mountPresentationWorkspace();renderRecent();renderAvatars();
