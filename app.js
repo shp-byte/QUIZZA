@@ -121,21 +121,28 @@ async function saveQuizToCloud(quiz){
 }
 async function loadUserQuizzes(){
   if(!isHostUser()||!db)return;
-  const uid=auth.currentUser.uid;
   const local=readQuizzes();
   try{
+    const uid=auth.currentUser.uid;
     const snapshot=await getDocs(collection(db,'users',uid,'quizzes'));
     const merged=new Map(snapshot.docs.map(item=>[item.id,item.data()]));
-    local.forEach(item=>merged.set(item.id,item));
-    const quizzes=[...merged.values()];
-    writeQuizzes(quizzes);
-    for(const quiz of local) await saveQuizToCloud(quiz);
+    for(const localQuiz of local){
+      const cloudQuiz=merged.get(localQuiz.id);
+      const localTime=Date.parse(localQuiz.updatedAt||0)||0;
+      const cloudTime=Date.parse(cloudQuiz?.updatedAt||0)||0;
+      if(!cloudQuiz||localTime>=cloudTime){
+        merged.set(localQuiz.id,localQuiz);
+        await saveQuizToCloud(localQuiz);
+      }
+    }
+    writeQuizzes([...merged.values()]);
   }catch(error){
-    console.warn('לא ניתן לטעון חידונים מהענן. נשארים עם שמירה מקומית לחשבון הנוכחי.',error);
+    console.warn('לא ניתן לטעון חידונים מהענן. נשארים עם השמירה המקומית של החשבון הנוכחי.',error);
   }
   renderRecent();
   renderLibrary();
 }
+
 function showPage(name){if(['home','library','create'].includes(name)&&!isHostUser()){$('loginGate').classList.add('visible');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('page-'+name).classList.add('active');document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('crumb').textContent=({home:'ראשי',library:'החידונים שלי',create:'יצירת חידון',join:'הצטרפות למשחק',player:'בחירת דמות',lobby:'חדר המתנה',play:'משחק חי',results:'תוצאות'})[name]||'ראשי';$('sidebar').classList.remove('open');if(name==='home')renderRecent();if(name==='library')renderLibrary();}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.go;if(target==='join')showPage('join');else showPage(target)}));
