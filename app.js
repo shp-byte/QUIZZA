@@ -24,7 +24,7 @@ function renderQuizCards(container,quizzes){if(!quizzes.length){container.innerH
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openEditor(){currentQuizId=null;closeQuestionEditor();$('quizName').value='';$('quizDescription').value='';$('questionList').innerHTML='<div class="empty-questions"><span>🧩</span><b>החידון מתחיל כאן</b><small>הוסיפו את הפעילות הראשונה שלכם</small></div>';$('questionCount').textContent='0 פעילויות';$('editorTitle').textContent='יצירת חידון חדש';showPage('create')}
 document.querySelectorAll('[data-go="create"]').forEach(b=>b.addEventListener('click',openEditor));
-function renderPicker(){const query=$('activitySearch').value.trim();const list=activities.filter(a=>(ENABLE_LIVE_GALLERY||a.id!==LIVE_GALLERY_ACTIVITY_ID)&&(selectedCategory==='all'||a.category===selectedCategory)&&a.name.includes(query));$('activityPicker').innerHTML=list.map(a=>`<button class="activity-option" data-activity="${a.id}"><span>${a.emoji}</span><div><b>${a.name}</b><small>${a.category==='knowledge'?'ידע וחידות':a.category==='interactive'?'השתתפות ואינטראקציה':'יצירה ומדיה'}</small></div></button>`).join('')||'<div class="empty-state">לא נמצאו פעילויות</div>';document.querySelectorAll('[data-activity]').forEach(b=>b.addEventListener('click',()=>addActivity(Number(b.dataset.activity))))}
+function renderPicker(){const query=$('activitySearch').value.trim();const list=activities.filter(a=>(ENABLE_LIVE_GALLERY||a.id!==LIVE_GALLERY_ACTIVITY_ID)&&(selectedCategory==='all'||a.category===selectedCategory)&&a.name.includes(query));$('activityPicker').innerHTML=list.map(a=>`<button class="activity-option" data-activity="${a.id}"><span>${a.emoji}</span><div><b>${a.name}</b><small>${a.category==='knowledge'?'ידע וחידות':a.category==='interactive'?'השתתפות ואינטראקציה':'יצירה ומדיה'}</small></div></button>`).join('')||'<div class="empty-state">לא נמצאו פעילויות</div>';$('activityPicker').querySelectorAll('[data-activity]').forEach(b=>b.addEventListener('click',()=>addActivity(Number(b.dataset.activity))))}
 $('addQuestion').addEventListener('click',()=>{$('activitySearch').value='';selectedCategory='all';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('selected',b.dataset.cat==='all'));renderPicker();$('activityModal').classList.add('open')});$('closeModal').addEventListener('click',()=>$('activityModal').classList.remove('open'));$('activityModal').addEventListener('click',e=>{if(e.target===$('activityModal'))$('activityModal').classList.remove('open')});$('activitySearch').addEventListener('input',renderPicker);document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{selectedCategory=b.dataset.cat;document.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('selected',x===b));renderPicker()}));
 
 let editingRow=null;
@@ -50,8 +50,7 @@ function addActivity(id){
   row.className='question-row';
   row.dataset.activity=String(id);
   row.dataset.config=JSON.stringify(questionDefaults(activity));
-  row.innerHTML='<button class="q-open" type="button"><span class="q-emoji">'+activity.emoji+'</span><span class="q-info"><b>'+escapeHtml(activity.name)+'</b><small>לחצו לעריכת הפעילות</small></span></button><button class="q-delete" type="button" title="הסרה" aria-label="הסרת פעילות">×</button>';
-  row.querySelector('.q-open').addEventListener('click',()=>openQuestionEditor(row));
+  row.innerHTML='<button class="q-open" type="button"><span class="q-emoji">'+activity.emoji+'</span><span class="q-info"><b>'+escapeHtml(activity.name)+'</b><small>לחצו כאן לעריכת הפעילות</small></span><span class="edit-label">עריכה ✎</span></button><button class="q-delete" type="button" title="הסרה" aria-label="הסרת פעילות">×</button>';
   row.querySelector('.q-delete').addEventListener('click',()=>{if(editingRow===row)closeQuestionEditor();row.remove();updateQuestionCount()});
   if($('questionList').querySelector('.empty-questions'))$('questionList').innerHTML='';
   $('questionList').append(row);
@@ -59,6 +58,8 @@ function addActivity(id){
   $('activityModal').classList.remove('open');
   openQuestionEditor(row);
 }
+
+$('questionList').addEventListener('click',event=>{const row=event.target.closest('.question-row');if(!row||event.target.closest('.q-delete'))return;openQuestionEditor(row)});
 function updateQuestionCount(){
   const count=$('questionList').querySelectorAll('.question-row').length;
   $('questionCount').textContent=count+' פעילויות';
