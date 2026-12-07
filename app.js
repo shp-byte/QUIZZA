@@ -257,7 +257,7 @@ $('addPair').addEventListener('click',()=>{
 function updateDynamicEditorFields(activity,config){
   const mode=getCurrentMode(activity,config);
   $('questionExpectedAnswerField').hidden=activity.id!==3;
-  $('questionMediaField').hidden=![8,13,15,18].includes(activity.id);
+  $('questionMediaField').hidden=false;
   $('questionSecondMediaField').hidden=activity.id!==18;
   $('questionMediaType').value=config.mediaType||activity.mediaDefault||'image';
   $('questionMediaUrl').value=config.mediaUrl||'';
