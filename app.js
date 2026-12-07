@@ -132,7 +132,6 @@ async function loadUserQuizzes(){
     for(const quiz of local) await saveQuizToCloud(quiz);
   }catch(error){
     console.warn('לא ניתן לטעון חידונים מהענן. נשארים עם שמירה מקומית לחשבון הנוכחי.',error);
-    $('saveStatus')?.textContent;
   }
   renderRecent();
   renderLibrary();
@@ -479,7 +478,7 @@ function handleAuthState(user){
     loadUserQuizzes();
   }else if(user&&user.isAnonymous){
     guestSession=true;
-    $('loginGate').classList.remove('visible');
+    $('loginGate').classList.add('visible');
     $('hostProfileName').hidden=true;
     $('signOutBtn').hidden=true;
     $('topStatus').textContent='מצב משתתף';
