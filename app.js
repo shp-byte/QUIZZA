@@ -1,7 +1,7 @@
 import { firebaseConfig, isFirebaseConfigured } from './firebase-config.js';
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import { getFirestore, collection, doc, setDoc, getDoc, addDoc, onSnapshot, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, onSnapshot, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const ENABLE_LIVE_GALLERY = false; // Enable only after WebRTC transfer is tested
 const LIVE_GALLERY_ACTIVITY_ID = 29;
@@ -104,16 +104,88 @@ const avatars=['🦊','🐼','🐸','🦄','🐯','🐨','🐙','🦁','🐧','�
 let selectedAvatar=avatars[0], selectedCategory='all', currentQuizId=null, currentRoom=null, currentQuestion=0, selectedAnswer=null, db=null, auth=null, unsubscribeRoom=null;
 const $=id=>document.getElementById(id);
 const toast=msg=>{const el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)};
-const readQuizzes=()=>JSON.parse(localStorage.getItem('quizza_quizzes')||'[]');
-const writeQuizzes=q=>localStorage.setItem('quizza_quizzes',JSON.stringify(q));
-function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('page-'+name).classList.add('active');document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('crumb').textContent=({home:'ראשי',library:'החידונים שלי',create:'יצירת חידון',join:'הצטרפות למשחק',player:'בחירת דמות',lobby:'חדר המתנה',play:'משחק חי',results:'תוצאות'})[name]||'ראשי';$('sidebar').classList.remove('open');if(name==='home')renderRecent();if(name==='library')renderLibrary();}
+function isHostUser(){return !!auth?.currentUser&&!auth.currentUser.isAnonymous}
+function quizStorageKey(){return 'quizza_quizzes_'+(auth?.currentUser?.uid||'no-user')}
+const readQuizzes=()=>{if(!isHostUser())return [];try{return JSON.parse(localStorage.getItem(quizStorageKey())||'[]')}catch{return []}};
+const writeQuizzes=q=>{if(!isHostUser())throw new Error('נדרשת כניסת מנחה');localStorage.setItem(quizStorageKey(),JSON.stringify(q))};
+async function saveQuizToCloud(quiz){
+  if(!isHostUser()||!db)return false;
+  try{
+    const uid=auth.currentUser.uid;
+    await setDoc(doc(db,'users',uid,'quizzes',quiz.id),{...quiz,ownerId:uid,updatedAt:quiz.updatedAt||new Date().toISOString()});
+    return true;
+  }catch(error){
+    console.warn('שמירת חידון בענן לא הושלמה:',error);
+    return false;
+  }
+}
+async function loadUserQuizzes(){
+  if(!isHostUser()||!db)return;
+  const uid=auth.currentUser.uid;
+  const local=readQuizzes();
+  try{
+    const snapshot=await getDocs(collection(db,'users',uid,'quizzes'));
+    const merged=new Map(snapshot.docs.map(item=>[item.id,item.data()]));
+    local.forEach(item=>merged.set(item.id,item));
+    const quizzes=[...merged.values()];
+    writeQuizzes(quizzes);
+    for(const quiz of local) await saveQuizToCloud(quiz);
+  }catch(error){
+    console.warn('לא ניתן לטעון חידונים מהענן. נשארים עם שמירה מקומית לחשבון הנוכחי.',error);
+    $('saveStatus')?.textContent;
+  }
+  renderRecent();
+  renderLibrary();
+}
+function showPage(name){if(['home','library','create'].includes(name)&&!isHostUser()){$('loginGate').classList.add('visible');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('page-'+name).classList.add('active');document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('crumb').textContent=({home:'ראשי',library:'החידונים שלי',create:'יצירת חידון',join:'הצטרפות למשחק',player:'בחירת דמות',lobby:'חדר המתנה',play:'משחק חי',results:'תוצאות'})[name]||'ראשי';$('sidebar').classList.remove('open');if(name==='home')renderRecent();if(name==='library')renderLibrary();}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.go;if(target==='join')showPage('join');else showPage(target)}));
 $('mobileMenu').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
 function renderRecent(){renderQuizCards($('recentQuizzes'),readQuizzes().slice(-3).reverse())}function renderLibrary(){renderQuizCards($('libraryQuizzes'),readQuizzes().slice().reverse())}
-function renderQuizCards(container,quizzes){if(!quizzes.length){container.innerHTML='<div class="empty-state"><span>🪄</span><b>עדיין אין כאן חידונים</b><small>החידון הראשון שתיצרו יופיע כאן.</small></div>';return}container.innerHTML=quizzes.map(q=>`<article class="quiz-card"><div class="quiz-card-top"><span>🧩</span><small>${q.questions.length} פעילויות</small></div><h3>${escapeHtml(q.name)}</h3><p>${escapeHtml(q.description||'חידון אינטראקטיבי ב־QUIZZA')}</p><button data-playquiz="${q.id}">פתיחת משחק לדוגמה ▶</button></article>`).join('');container.querySelectorAll('[data-playquiz]').forEach(b=>b.addEventListener('click',()=>{const q=readQuizzes().find(x=>x.id===b.dataset.playquiz);if(q)launchLobby(q)}))}
+function renderQuizCards(container,quizzes){
+  if(!quizzes.length){container.innerHTML='<div class="empty-state"><span>🪄</span><b>עדיין אין כאן חידונים</b><small>החידון הראשון שתיצרו יופיע כאן.</small></div>';return}
+  container.innerHTML=quizzes.map(q=>'<article class="quiz-card"><div class="quiz-card-top"><span>🧩</span><small>'+(q.questions?.length||0)+' פעילויות</small></div><h3>'+escapeHtml(q.name)+'</h3><p>'+escapeHtml(q.description||'חידון אינטראקטיבי ב־QUIZZA')+'</p><div class="quiz-card-actions"><button type="button" data-editquiz="'+escapeHtml(q.id)+'">עריכת החידון ✎</button><button type="button" data-playquiz="'+escapeHtml(q.id)+'">פתיחת משחק לדוגמה ▶</button></div></article>').join('');
+  container.querySelectorAll('[data-editquiz]').forEach(button=>button.addEventListener('click',()=>{
+    const quiz=readQuizzes().find(item=>item.id===button.dataset.editquiz);
+    if(quiz)editQuiz(quiz);
+  }));
+  container.querySelectorAll('[data-playquiz]').forEach(button=>button.addEventListener('click',()=>{
+    const quiz=readQuizzes().find(item=>item.id===button.dataset.playquiz);
+    if(quiz)launchLobby(quiz);
+  }));
+}
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openEditor(){currentQuizId=null;closeQuestionEditor();$('quizName').value='';$('quizDescription').value='';$('questionList').innerHTML='<div class="empty-questions"><span>🧩</span><b>החידון מתחיל כאן</b><small>הוסיפו את הפעילות הראשונה שלכם</small></div>';$('questionCount').textContent='0 פעילויות';$('editorTitle').textContent='יצירת חידון חדש';showPage('create')}
+function openEditor(){
+  if(!isHostUser()){$('loginGate').classList.add('visible');return}
+  currentQuizId=null;closeQuestionEditor();
+  $('quizName').value='';$('quizDescription').value='';
+  $('questionList').innerHTML='<div class="empty-questions"><span>🧩</span><b>החידון מתחיל כאן</b><small>הוסיפו את הפעילות הראשונה שלכם</small></div>';
+  $('questionCount').textContent='0 פעילויות';$('editorTitle').textContent='יצירת חידון חדש';
+  $('playMode').value='both';$('paceMode').value='choose';$('scoreMode').value='on';
+  showPage('create');
+}
+function editQuiz(quiz){
+  if(!isHostUser()){$('loginGate').classList.add('visible');return}
+  currentQuizId=quiz.id;
+  closeQuestionEditor();
+  $('quizName').value=quiz.name||'';
+  $('quizDescription').value=quiz.description||'';
+  $('playMode').value=quiz.settings?.playMode||'both';
+  $('paceMode').value=quiz.settings?.paceMode||'choose';
+  $('scoreMode').value=quiz.settings?.scoreMode||'on';
+  $('questionList').innerHTML='';
+  (quiz.questions||[]).forEach(saved=>{
+    const activity=activities.find(item=>item.id===Number(saved.activityId));
+    if(!activity)return;
+    const {activityId,name,emoji,category,...config}=saved;
+    const row=createQuestionRow(activity,{...questionDefaults(activity),...config});
+    $('questionList').append(row);
+  });
+  updateQuestionCount();
+  $('editorTitle').textContent='עריכת חידון';
+  showPage('create');
+  toast('החידון נפתח לעריכה');
+}
 document.querySelectorAll('[data-go="create"]').forEach(b=>b.addEventListener('click',openEditor));
 
 function renderPicker(){
@@ -204,20 +276,29 @@ function renderPairs(pairs){
     '<div class="pair-editor-row"><span class="answer-index">'+(index+1)+'</span><input class="field pair-left" type="text" value="'+escapeHtml(pair.left||'')+'" placeholder="פריט ראשון"><span class="pair-connector">↔</span><input class="field pair-right" type="text" value="'+escapeHtml(pair.right||'')+'" placeholder="בן הזוג המתאים"><button type="button" class="answer-remove pair-remove" title="הסרת זוג">×</button></div>'
   ).join('');
 }
+function createQuestionRow(activity,config){
+  const row=document.createElement('div');
+  row.className='question-row';
+  row.dataset.activity=String(activity.id);
+  row.dataset.config=JSON.stringify(config);
+  const prompt=config.prompt||'טרם נוסחה השאלה';
+  row.innerHTML='<button class="q-open" type="button"><span class="q-emoji">'+activity.emoji+'</span><span class="q-info"><b>'+escapeHtml(activity.name)+'</b><small>'+escapeHtml(prompt)+'</small></span><span class="edit-label">עריכה ✎</span></button><button class="q-delete" type="button" title="הסרה" aria-label="הסרת פעילות">×</button>';
+  row.querySelector('.q-delete').addEventListener('click',()=>{if(editingRow===row)closeQuestionEditor();row.remove();updateQuestionCount()});
+  return row;
+}
 function addActivity(id){
   const activity=activities.find(x=>x.id===id);
   if(!activity||(activity.id===LIVE_GALLERY_ACTIVITY_ID&&!ENABLE_LIVE_GALLERY))return;
-  const row=document.createElement('div');
-  row.className='question-row';
-  row.dataset.activity=String(id);
-  row.dataset.config=JSON.stringify(questionDefaults(activity));
-  row.innerHTML='<button class="q-open" type="button"><span class="q-emoji">'+activity.emoji+'</span><span class="q-info"><b>'+escapeHtml(activity.name)+'</b><small>לחצו כאן לעריכת הפעילות</small></span><span class="edit-label">עריכה ✎</span></button><button class="q-delete" type="button" title="הסרה" aria-label="הסרת פעילות">×</button>';
-  row.querySelector('.q-delete').addEventListener('click',()=>{if(editingRow===row)closeQuestionEditor();row.remove();updateQuestionCount()});
+  const row=createQuestionRow(activity,questionDefaults(activity));
   if($('questionList').querySelector('.empty-questions'))$('questionList').innerHTML='';
   $('questionList').append(row);
   updateQuestionCount();
   $('activityModal').classList.remove('open');
-  openQuestionEditor(row);
+  requestAnimationFrame(()=>{
+    openQuestionEditor(row);
+    $('questionEditor').scrollIntoView({behavior:'smooth',block:'start'});
+    $('questionPrompt').focus({preventScroll:true});
+  });
 }
 $('questionList').addEventListener('click',event=>{
   const row=event.target.closest('.question-row');
@@ -338,7 +419,8 @@ $('saveQuestion').addEventListener('click',()=>{
   toast('הפעילות עודכנה');
 });
 $('cancelQuestion').addEventListener('click',closeQuestionEditor);
-$('saveQuiz').addEventListener('click',()=>{
+$('saveQuiz').addEventListener('click',async()=>{
+  if(!isHostUser()){$('loginGate').classList.add('visible');toast('יש להיכנס כמשתמש מנחה כדי לשמור חידונים');return}
   const name=$('quizName').value.trim();
   if(!name){toast('כדאי לתת לחידון שם לפני השמירה');$('quizName').focus();return}
   if(editingRow){toast('שמרו או בטלו קודם את עריכת הפעילות הפתוחה');return}
@@ -347,22 +429,81 @@ $('saveQuiz').addEventListener('click',()=>{
     return {activityId:activity.id,name:activity.name,emoji:activity.emoji,category:activity.category,...JSON.parse(row.dataset.config||'{}')};
   });
   if(!questions.length){toast('הוסיפו לפחות פעילות אחת');return}
-  const quizzes=readQuizzes();
   const quiz={id:currentQuizId||crypto.randomUUID(),name,description:$('quizDescription').value.trim(),questions,settings:{playMode:$('playMode').value,paceMode:$('paceMode').value,scoreMode:$('scoreMode').value},updatedAt:new Date().toISOString()};
+  const quizzes=readQuizzes();
   const index=quizzes.findIndex(item=>item.id===quiz.id);
   if(index>=0)quizzes[index]=quiz;else quizzes.push(quiz);
   writeQuizzes(quizzes);
-  toast('החידון נשמר במכשיר הזה בהצלחה');
-  $('saveStatus').textContent='נשמר עכשיו';
-  renderRecent();
+  $('saveStatus').textContent='נשמר במכשיר שלך';
+  const cloudSaved=await saveQuizToCloud(quiz);
+  toast(cloudSaved?'החידון נשמר בחשבון שלך':'החידון נשמר במכשיר הזה. יש להפעיל הרשאות שמירה בענן כדי לסנכרן בין מכשירים.');
+  $('saveStatus').textContent=cloudSaved?'נשמר בחשבון שלך':'נשמר מקומית בחשבון הזה';
+  renderRecent();renderLibrary();
 });
-
 function launchLobby(q){currentQuizId=q.id;currentRoom={code:String(Math.floor(100000+Math.random()*900000)),quiz:q,players:[{name:'משתתף לדוגמה',avatar:'🦊'}]};$('roomCodeDisplay').textContent=currentRoom.code;$('lobbyPlayers').innerHTML=currentRoom.players.map(p=>`<div class="player-chip">${p.avatar} ${escapeHtml(p.name)}</div>`).join('');showPage('lobby');if(isFirebaseConfigured)createLiveRoom(q).catch(err=>{console.error(err);toast('לא הצלחנו להתחבר ל־Firebase. בדקו את ההגדרות.')});}
-async function connectFirebase(){if(!isFirebaseConfigured)return false;const app=getApps().length ? getApp() : initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);await signInAnonymously(auth);return true}
-async function createLiveRoom(q){await connectFirebase();const roomRef=doc(db,'rooms',currentRoom.code);await setDoc(roomRef,{code:currentRoom.code,quiz:q,hostUid:auth.currentUser.uid,status:'lobby',createdAt:serverTimestamp(),settings:q.settings});unsubscribeRoom=onSnapshot(collection(db,'rooms',currentRoom.code,'participants'),snap=>{const players=snap.docs.map(d=>d.data());$('lobbyPlayers').innerHTML=players.map(p=>`<div class="player-chip">${p.avatar||'🙂'} ${escapeHtml(p.name||'משתתף')}</div>`).join('')||'<small>ממתינים למשתתפים…</small>'});toast('חדר המשחק נפתח ב־Firebase');}
+function initFirebaseServices(){
+  if(!isFirebaseConfigured)return false;
+  const firebaseApp=getApps().length?getApp():initializeApp(firebaseConfig);
+  auth=getAuth(firebaseApp);db=getFirestore(firebaseApp);
+  return true;
+}
+async function connectFirebase(allowAnonymous=false){
+  if(!initFirebaseServices())return false;
+  if(!auth.currentUser&&allowAnonymous)await signInAnonymously(auth);
+  return !!auth.currentUser;
+}
+async function beginGoogleSignIn(){
+  try{
+    initFirebaseServices();
+    const provider=new GoogleAuthProvider();
+    await signInWithPopup(auth,provider);
+  }catch(error){
+    console.error(error);
+    const message=error.code==='auth/unauthorized-domain'
+      ?'יש להוסיף ב־Firebase את הדומיין shp-byte.github.io לרשימת הדומיינים המורשים.'
+      :error.code==='auth/popup-blocked'
+        ?'הדפדפן חסם את חלון הכניסה. אפשר חלונות קופצים ונסו שוב.'
+        :'לא הצלחנו להתחבר. בדקו את הגדרות Google Authentication ב־Firebase.';
+    $('loginError').textContent=message;
+  }
+}
+function handleAuthState(user){
+  if(user&&!user.isAnonymous){
+    guestSession=false;
+    $('loginGate').classList.remove('visible');
+    $('hostProfileName').textContent=user.displayName||user.email||'מנחה';
+    $('hostProfileName').hidden=false;
+    $('signOutBtn').hidden=false;
+    $('topStatus').textContent='מחובר כמשתמש מנחה';
+    showPage('home');
+    loadUserQuizzes();
+  }else if(user&&user.isAnonymous){
+    guestSession=true;
+    $('loginGate').classList.remove('visible');
+    $('hostProfileName').hidden=true;
+    $('signOutBtn').hidden=true;
+    $('topStatus').textContent='מצב משתתף';
+  }else{
+    $('loginGate').classList.add('visible');
+    $('hostProfileName').hidden=true;
+    $('signOutBtn').hidden=true;
+    $('topStatus').textContent='לא מחובר';
+  }
+}
+$('googleSignInBtn').addEventListener('click',beginGoogleSignIn);
+$('guestJoinBtn').addEventListener('click',()=>{
+  guestSession=true;
+  $('loginGate').classList.remove('visible');
+  showPage('join');
+});
+$('signOutBtn').addEventListener('click',async()=>{try{await signOut(auth)}catch(error){console.error(error);toast('לא הצלחנו לצאת מהחשבון')}});
+let guestSession=false;
+if(initFirebaseServices())onAuthStateChanged(auth,handleAuthState);
+else $('loginGate').classList.add('visible');
+async function createLiveRoom(q){if(!isHostUser()){toast('יש להיכנס כמשתמש מנחה לפני פתיחת חדר');return}await connectFirebase(false);const roomRef=doc(db,'rooms',currentRoom.code);await setDoc(roomRef,{code:currentRoom.code,quiz:q,hostUid:auth.currentUser.uid,status:'lobby',createdAt:serverTimestamp(),settings:q.settings});unsubscribeRoom=onSnapshot(collection(db,'rooms',currentRoom.code,'participants'),snap=>{const players=snap.docs.map(d=>d.data());$('lobbyPlayers').innerHTML=players.map(p=>`<div class="player-chip">${p.avatar||'🙂'} ${escapeHtml(p.name||'משתתף')}</div>`).join('')||'<small>ממתינים למשתתפים…</small>'});toast('חדר המשחק נפתח ב־Firebase');}
 $('continueJoin').addEventListener('click',()=>{const code=$('joinCode').value.trim();if(!/^\d{6}$/.test(code)){toast('יש להזין קוד בן 6 ספרות');return}currentRoom={code};$('roomCodeDisplay').textContent=code;showPage('player');renderAvatars()});
 function renderAvatars(){$('avatarGrid').innerHTML=avatars.map(a=>`<button class="avatar-option ${a===selectedAvatar?'selected':''}" data-avatar="${a}" aria-label="דמות ${a}">${a}</button>`).join('');document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click',()=>{selectedAvatar=b.dataset.avatar;renderAvatars()}))}
-$('enterGame').addEventListener('click',async()=>{const name=$('playerName').value.trim();if(!name){toast('כתבו כינוי כדי להמשיך');return}if(isFirebaseConfigured){try{await connectFirebase();const roomRef=doc(db,'rooms',currentRoom.code);const room=await getDoc(roomRef);if(!room.exists()){toast('לא נמצא משחק עם הקוד הזה');return}await addDoc(collection(db,'rooms',currentRoom.code,'participants'),{name,avatar:selectedAvatar,uid:auth.currentUser.uid,joinedAt:serverTimestamp()});toast('הצטרפתם למשחק!')}catch(e){console.error(e);toast('ההצטרפות נכשלה. בדקו את החיבור וההרשאות.');return}}else toast('מצב תצוגה מקדימה: המשתתף נוסף מקומית');currentRoom.player={name,avatar:selectedAvatar};$('lobbyPlayers').innerHTML+=`<div class="player-chip">${selectedAvatar} ${escapeHtml(name)}</div>`;showPage('lobby')});
+$('enterGame').addEventListener('click',async()=>{const name=$('playerName').value.trim();if(!name){toast('כתבו כינוי כדי להמשיך');return}if(isFirebaseConfigured){try{await connectFirebase(true);const roomRef=doc(db,'rooms',currentRoom.code);const room=await getDoc(roomRef);if(!room.exists()){toast('לא נמצא משחק עם הקוד הזה');return}await addDoc(collection(db,'rooms',currentRoom.code,'participants'),{name,avatar:selectedAvatar,uid:auth.currentUser.uid,joinedAt:serverTimestamp()});toast('הצטרפתם למשחק!')}catch(e){console.error(e);toast('ההצטרפות נכשלה. בדקו את החיבור וההרשאות.');return}}else toast('מצב תצוגה מקדימה: המשתתף נוסף מקומית');currentRoom.player={name,avatar:selectedAvatar};$('lobbyPlayers').innerHTML+=`<div class="player-chip">${selectedAvatar} ${escapeHtml(name)}</div>`;showPage('lobby')});
 const demoQuestions=[{name:'בחירה מרובה',emoji:'🧠',prompt:'מהי בירת ישראל?',answers:['ירושלים','תל אביב','חיפה','באר שבע']},{name:'נכון / לא נכון',emoji:'✔️',prompt:'השמש היא כוכב.',answers:['נכון','לא נכון']},{name:'גלריית תמונות חיה',emoji:'📸',prompt:'איזו תמונה מייצגת את מצב הרוח שלכם היום?',answers:['העלאת תמונה 📷']}];
 function showDemoQuestion(){
   const q=currentRoom.quiz?.questions?.[currentQuestion];
@@ -403,5 +544,5 @@ function showDemoQuestion(){
   $('nextActivity').textContent=currentQuestion>=((currentRoom.quiz?.questions?.length||demoQuestions.length)-1)?'לסיום המשחק ←':'הפעילות הבאה ←';
 }
 $('startDemo').addEventListener('click',()=>{currentQuestion=0;showPage('play');showDemoQuestion()});$('nextActivity').addEventListener('click',()=>{currentQuestion++;const total=currentRoom.quiz?.questions?.length||demoQuestions.length;if(currentQuestion>=total){showPage('results')}else showDemoQuestion()});
-if(isFirebaseConfigured){document.querySelector('.top-status').textContent='Firebase מוגדר';}else{document.querySelector('.top-status').textContent='תצוגה מקדימה';}
+if(!isFirebaseConfigured){$('topStatus').textContent='תצוגה מקדימה';}
 renderRecent();renderAvatars();
