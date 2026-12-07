@@ -181,7 +181,7 @@ function collectAnswerRows(){
 function renderAnswerRows(activity,answers,correct){
   const field=$('questionOptionsField');
   const kind=activity.answerType;
-  if(!['options','clues'].includes(kind)){field.hidden=true;return}
+  if(!['options','clues'].includes(kind)||(activity.id===11&&$('questionMode').value==='confidence')){field.hidden=true;return}
   field.hidden=false;
   $('questionOptionsLabel').textContent=activity.optionsLabel||(kind==='clues'?'רמזים – לפי סדר החשיפה':'אפשרויות תשובה – כל תשובה בתיבה נפרדת');
   $('questionOptionsHint').textContent=activity.optionsHint||(activity.correctAnswers?'סמנו בתיבה שליד כל אפשרות אם היא תשובה נכונה. אפשר לסמן יותר מאחת.':'הוסיפו כל פריט בתיבה נפרדת. הסדר חשוב רק בסוגי פעילות שבהם צוין.');
@@ -245,6 +245,8 @@ $('addAnswerOption').addEventListener('click',()=>{
   const activity=activities.find(x=>x.id===Number(editingRow?.dataset.activity));
   if(!activity)return;
   const rows=collectAnswerRows();
+  const activityId=Number(editingRow.dataset.activity);
+  if([1,8].includes(activityId)&&rows.length>=6){toast('אפשר להוסיף עד 6 אפשרויות תשובה');return}
   rows.push({text:'',correct:false});
   renderAnswerRows(activity,rows.map(x=>x.text),rows.filter(x=>x.correct).map(x=>x.text));
   const last=$('questionOptionsList').lastElementChild;
