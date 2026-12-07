@@ -47,3 +47,14 @@ Review the hosting and security configuration before deploying. Never share priv
 - The live participant photo gallery is intentionally hidden from the activity picker until direct device-to-host transfer has been tested. Its activity definition remains in the code as a separate, feature-flagged module (`ENABLE_LIVE_GALLERY` in `app.js`).
 - This does not block the other activity types or the rest of the site.
 - No Firebase Storage dependency is part of this approach.
+
+
+## חשבונות מנחים והפרדת חידונים
+- מנחים נכנסים באמצעות Google Authentication.
+- חידונים נשמרים בדפדפן תחת מפתח ייחודי למזהה המשתמש ב־Firebase Auth, כך שחשבונות שונים באותו דפדפן אינם משתמשים באותה ספרייה.
+- כשכללי Firestore המתאימים מתפרסמים, החידונים נשמרים גם בנתיב הפרטי `users/{uid}/quizzes/{quizId}`.
+- משתתפים יכולים להיכנס למסך הצטרפות ללא חשבון Google; חשבונות אנונימיים אינם מקבלים גישה לספריית המנחה.
+- חידונים שנשמרו בגרסאות קודמות במפתח המקומי המשותף אינם מועתקים אוטומטית לחשבון חדש, כדי לא לשייך בטעות חידון של מנחה אחד למנחה אחר.
+- יש להוסיף את הדומיין `shp-byte.github.io` אל Firebase Authentication > Settings > Authorized domains כדי לאפשר כניסה מ־GitHub Pages.
+- הקובץ `firestore.rules` מאפשר גישה רק לחידונים של בעל החשבון וסוגר את שאר הנתיבים. העלאתו ל־GitHub אינה מפרסמת אותו ב־Firebase; יש לפרסם אותו ידנית ב־Firebase Console.
+- כללי המשחק הרב־משתתפי עדיין סגורים עד שנבנה ונבדוק עבורם מודל הרשאות נפרד.
