@@ -568,6 +568,7 @@ $('startDemo').addEventListener('click',()=>{currentQuestion=0;showPage('play');
 
 let projectionIndex=0;
 let projectionPhase='slide';
+let projectionSource='editor';
 function readEditorSlide(row){
  if(!row||!row.isConnected)return null;
  const activity=activities.find(item=>item.id===Number(row.dataset.activity));
@@ -596,11 +597,16 @@ function readEditorSlide(row){
 }
 function collectEditorSlides(){
  const editorRows=[...$('questionList').querySelectorAll('.question-row')];
- if(editorRows.length)return editorRows.map(readEditorSlide).filter(Boolean);
- return (currentRoom?.quiz?.questions||[]).map((saved,index)=>{
-  const activity=activities.find(item=>item.id===Number(saved.activityId));
-  return {...saved,activity:activity||{playerAction:''},slideNumber:index+1};
- });
+ return editorRows.map(readEditorSlide).filter(Boolean);
+}
+function collectProjectionSlides(){
+ if(projectionSource==='room'&&currentRoom?.quiz?.questions){
+  return currentRoom.quiz.questions.map((saved,index)=>{
+   const activity=activities.find(item=>item.id===Number(saved.activityId));
+   return {...saved,activity:activity||{playerAction:''},slideNumber:index+1};
+  });
+ }
+ return collectEditorSlides();
 }
 function safeMediaNode(container,url,type){
  container.replaceChildren();
@@ -673,11 +679,11 @@ function renderProjectionLeaderboard(){
 }
 function renderProjectionScreen(){
  const overlay=$('projectionOverlay');if(!overlay||overlay.hidden)return;
- const slides=collectEditorSlides();
+ const slides=collectProjectionSlides();
  projectionIndex=Math.max(0,Math.min(projectionIndex,Math.max(0,slides.length-1)));
  const slide=slides[projectionIndex];
  $('projectionSlidePosition').textContent=slides.length?'שקופית '+(projectionIndex+1)+' מתוך '+slides.length:'אין שקופיות';
- $('projectionRoomCode').textContent=currentRoom?.code?('קוד משחק: '+currentRoom.code):'תצוגת הקרנה · מצב הכנה';
+ $('projectionRoomCode').textContent=projectionSource==='room'&&currentRoom?.code?('קוד משחק: '+currentRoom.code):'תצוגת הקרנה · מצב הכנה';
  $('projectionQuestionStage').hidden=projectionPhase!=='slide';
  $('projectionScoreStage').hidden=projectionPhase!=='scores';
  if(projectionPhase==='slide'&&slide){
@@ -696,8 +702,9 @@ function renderProjectionScreen(){
  }
  $('projectionPrev').disabled=projectionIndex===0&&projectionPhase==='slide';
 }
-async function openProjectionScreen(){
- const slides=collectEditorSlides();
+async function openProjectionScreen(source='editor'){
+ projectionSource=source;
+ const slides=collectProjectionSlides();
  if(!slides.length){toast('הוסיפו שקופית לפני פתיחת מסך ההקרנה');return}
  const selected=readEditorSlide(editingRow||selectedSlideRow);
  projectionIndex=Math.max(0,slides.findIndex(slide=>slide.slideNumber===(selected?.slideNumber||1)));
@@ -755,11 +762,11 @@ function mountPresentationWorkspace(){
  participantModal.addEventListener('click',event=>{if(event.target===participantModal)closeParticipantPreview()});
  $('projectionOpenBtn').addEventListener('click',openProjectionScreen);
  $('projectionClose').addEventListener('click',closeProjectionScreen);
- $('lobbyProjectionBtn')?.addEventListener('click',openProjectionScreen);
+ $('lobbyProjectionBtn')?.addEventListener('click',()=>openProjectionScreen('room'));
  $('projectionShowScores').addEventListener('click',()=>{projectionPhase='scores';renderProjectionScreen()});
  $('projectionShowScores').textContent='סיום השקופית והצגת ניקוד ←';
  $('projectionNext').addEventListener('click',()=>{
-  const slides=collectEditorSlides();
+  const slides=collectProjectionSlides();
   if(projectionIndex<slides.length-1){projectionIndex++;projectionPhase='slide';renderProjectionScreen()}
   else closeProjectionScreen();
  });
