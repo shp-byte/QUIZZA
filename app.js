@@ -7,8 +7,99 @@ const ENABLE_LIVE_GALLERY = false; // Enable only after WebRTC transfer is teste
 const LIVE_GALLERY_ACTIVITY_ID = 29;
 
 const activities = [
- ['בחירה מרובה','🧠','knowledge'],['נכון / לא נכון','✔️','knowledge'],['תשובה מספרית','🔢','knowledge'],['תשובה פתוחה','✍️','interactive'],['סידור לפי סדר','↕️','interactive'],['התאמת זוגות','🧩','interactive'],['יוצא דופן','🔍','knowledge'],['חידת תמונות ואימוג׳ים','🧩','creative'],['מה מסתתר בתמונה','🖼️','creative'],['ענן מילים חי','☁️','interactive'],['סקר והצבעה','🗳️','interactive'],['מה דעתכם?','💬','interactive'],['סימון אזור בתמונה','🎯','creative'],['דירוג והעדפות','⭐','interactive'],['זהה את הצליל','🎵','creative'],['זהה את התמונה','👁️','creative'],['שאלת וידאו','🎬','creative'],['מצא את ההבדלים','🕵️','creative'],['תחרות בין קבוצות','🏆','interactive'],['גלגל מזל','🎡','interactive'],['לוח קטגוריות','🎲','knowledge'],['מי אני?','🕵️','knowledge'],['נחשו מי כתב','🫣','interactive'],['העריכו את הרוב','📊','interactive'],['אתגר בזק','⚡','knowledge'],['דירוג ביטחון','🎚️','interactive'],['שאלת בונוס','🎁','knowledge'],['משימת יצירה','🎨','creative'],['גלריית תמונות חיה','📸','creative']
-].map(([name,emoji,category],i)=>({id:i+1,name,emoji,category}));
+ {id:1,name:'בחירה מרובה',emoji:'🧠',category:'knowledge',answerType:'options',correctAnswers:true,
+  description:'שאלה עם כמה אפשרויות. אפשר להגדיר תשובה נכונה אחת או כמה תשובות נכונות.',
+  playerView:'המשתתפים רואים את השאלה ומתחתיה כרטיסי תשובה לבחירה.',
+  playerAction:'בוחרים את התשובה המתאימה. אפשר להגדיר בחירה אחת או כמה תשובות נכונות.',
+  modes:[
+   {value:'standard',label:'בחירה רגילה',help:'שאלה עם 2–6 אפשרויות תשובה.'},
+   {value:'true_false',label:'נכון / לא נכון',help:'המערכת תציג שתי אפשרויות קבועות: נכון ולא נכון.'},
+   {value:'odd_one_out',label:'יוצא דופן',help:'המשתתפים בוחרים איזה פריט אינו שייך לקבוצה.'}
+  ]},
+ {id:3,name:'תשובה קצרה',emoji:'✍️',category:'knowledge',answerType:'none',
+  description:'המשתתפים מקלידים תשובה במילים או במספר. שני המצבים נמצאים באותו סוג פעילות.',
+  playerView:'מתחת לשאלה מופיעה תיבת כתיבה קצרה או שדה מספרי.',
+  playerAction:'מקלידים תשובה ושולחים אותה.',
+  modes:[
+   {value:'text',label:'תשובה במילים',help:'מתאים לשם, מושג או תשובה קצרה.'},
+   {value:'number',label:'תשובה מספרית',help:'מתאים לשנה, כמות, תוצאה או חישוב.'}
+  ]},
+ {id:5,name:'סידור לפי סדר',emoji:'↕️',category:'interactive',answerType:'options',
+  description:'המנחה כותב רשימת פריטים בסדר הנכון. המשתתפים יקבלו אותם בערבוב ויצטרכו לסדר מחדש.',
+  playerView:'המשתתפים רואים רשימת כרטיסים שאפשר לגרור ולשנות את סדרם.',
+  playerAction:'גוררים את הפריטים למקום הנכון לפי הרצף המבוקש.',
+  optionsLabel:'פריטים לסידור – לפי הסדר הנכון מלמעלה למטה',
+  optionsHint:'סדר הרשימה כאן הוא הפתרון הנכון. במסך המשחק הפריטים יוצגו בערבוב.'},
+ {id:6,name:'התאמת זוגות',emoji:'🧩',category:'interactive',answerType:'pairs',
+  description:'יוצרים זוגות של פריטים הקשורים זה לזה, למשל מושג והגדרה או תמונה ושם.',
+  playerView:'המשתתפים רואים שני טורים של פריטים.',
+  playerAction:'מחברים או בוחרים פריט מטור אחד ואת בן הזוג המתאים לו מהטור השני.'},
+ {id:8,name:'חידת תמונה',emoji:'🖼️',category:'creative',answerType:'options',correctAnswers:true,mediaDefault:'image',
+  description:'חידה המבוססת על תמונה, אימוג׳ים או רמז חזותי. אפשר להציג תמונה מיד או לחשוף אותה בהדרגה.',
+  playerView:'המשתתפים רואים תמונה או רמז חזותי, יחד עם השאלה ואפשרויות תשובה אם הוגדרו.',
+  playerAction:'מנסים לזהות את התמונה או לפתור את החידה ובוחרים תשובה.',
+  modes:[
+   {value:'emoji',label:'חידת אימוג׳ים / רמזים',help:'מציגים רצף אימוג׳ים או רמז חזותי שממנו צריך להסיק תשובה.'},
+   {value:'identify',label:'זהו את התמונה',help:'מציגים תמונה והמשתתפים צריכים לזהות מה מופיע בה.'},
+   {value:'reveal',label:'חשיפת תמונה בהדרגה',help:'התמונה נחשפת בהדרגה, והמשתתפים מנסים לזהות אותה מוקדם ככל האפשר.'}
+  ]},
+ {id:13,name:'סימון אזור בתמונה',emoji:'🎯',category:'creative',answerType:'none',mediaDefault:'image',
+  description:'מתאימה כשיש תמונה, מפה, תרשים או צילום ורוצים שהמשתתפים יסמנו מקום מסוים.',
+  playerView:'המשתתפים רואים תמונה גדולה שעליה אפשר לסמן נקודה או אזור.',
+  playerAction:'נוגעים במקום בתמונה שלדעתם מתאים לתשובה.'},
+ {id:15,name:'חידת שמע',emoji:'🎵',category:'creative',answerType:'none',mediaDefault:'audio',
+  description:'משמיעים הקלטה, צליל, שיר קצר או קול שהמשתתפים צריכים לזהות.',
+  playerView:'מופיע נגן שמע עם כפתור הפעלה, לצד השאלה.',
+  playerAction:'מקשיבים לצליל ובוחרים תשובה או מקלידים את הזיהוי.'},
+ {id:18,name:'מצא את ההבדלים',emoji:'🕵️',category:'creative',answerType:'none',mediaDefault:'image',
+  description:'מציגים שתי תמונות דומות. אפשר לבקש לזהות את ההבדלים או לספור אותם.',
+  playerView:'המשתתפים רואים שתי תמונות זו לצד זו.',
+  playerAction:'מתבוננים ומשווים בין התמונות ומציינים את ההבדלים.'},
+ {id:10,name:'תגובות פתוחות',emoji:'💬',category:'interactive',answerType:'none',
+  description:'המשתתפים שולחים מילים או תגובות משלהם. אפשר להציג אותן כענן מילים, כקיר תגובות או לאסוף אותן באופן אנונימי.',
+  playerView:'מופיעה תיבת כתיבה. אופן הצגת התגובות נבחר על ידי המנחה.',
+  playerAction:'כותבים מילה, רעיון או תגובה ושולחים.',
+  modes:[
+   {value:'word_cloud',label:'ענן מילים',help:'תגובות קצרות מוצגות יחד; מילים שחוזרות על עצמן יכולות לקבל הדגשה.'},
+   {value:'response_wall',label:'קיר תגובות',help:'כל תגובה מוצגת ככרטיס נפרד.'},
+   {value:'anonymous_author',label:'תגובות אנונימיות – נחשו מי כתב',help:'אוספים תגובות בלי להציג את שם הכותב, ואפשר לקיים סבב ניחוש.'}
+  ]},
+ {id:11,name:'הצבעה ודירוג',emoji:'🗳️',category:'interactive',answerType:'options',
+  description:'אוספים בחירות והעדפות מהקבוצה. אפשר להפעיל סקר, דירוג, דירוג ביטחון או ניחוש של דעת הרוב.',
+  playerView:'המשתתפים רואים אפשרויות לבחירה, רשימה לדירוג או סולם דירוג – לפי המצב שנבחר.',
+  playerAction:'מצביעים, מדרגים או מעריכים מה רוב הקבוצה יבחר.',
+  modes:[
+   {value:'poll',label:'סקר – בחירה אחת',help:'כל משתתף בוחר אפשרות אחת. אין תשובה נכונה.'},
+   {value:'ranking',label:'דירוג העדפות',help:'המשתתפים מסדרים את האפשרויות מהאהובה ביותר לפחות אהובה.'},
+   {value:'confidence',label:'דירוג ביטחון',help:'המשתתפים מדרגים עד כמה הם בטוחים בתשובתם, בסולם של 1 עד 5.'},
+   {value:'majority',label:'העריכו את הרוב',help:'המשתתפים מנחשים איזו אפשרות תיבחר על ידי רוב הקבוצה.'}
+  ]},
+ {id:20,name:'גלגל מזל',emoji:'🎡',category:'interactive',answerType:'options',
+  description:'יוצרים גלגל עם שמות, משימות או אפשרויות. המנחה מסובב את הגלגל ומקבל בחירה אקראית.',
+  playerView:'הקבוצה רואה גלגל צבעוני עם האפשרויות ואת התוצאה לאחר הסיבוב.',
+  playerAction:'צופים בתוצאה; המנחה יכול להזמין את המשתתף שנבחר או לבצע את המשימה שעלתה.',
+  optionsLabel:'אפשרויות שיופיעו בגלגל'},
+ {id:21,name:'לוח קטגוריות',emoji:'🎲',category:'knowledge',answerType:'options',
+  description:'לוח משחק עם קטגוריות ונקודות. המנחה בוחר משבצת, מציג שאלה והקבוצה עונה.',
+  playerView:'המשתתפים רואים לוח קטגוריות עם משבצות וניקוד.',
+  playerAction:'בוחרים קטגוריה ומשבצת, ואז עונים על השאלה שמוצגת.',
+  optionsLabel:'שמות הקטגוריות'},
+ {id:22,name:'מי אני? – רמזים הדרגתיים',emoji:'🕵️',category:'knowledge',answerType:'clues',
+  description:'מציגים רמז אחד בכל פעם על דמות, מקום, מושג או חפץ. אפשר לנחש אחרי כל רמז.',
+  playerView:'המשתתפים רואים רמזים שנפתחים בהדרגה.',
+  playerAction:'מנסים לנחש את התשובה מוקדם ככל האפשר, לפי הרמזים שנחשפו.',
+  optionsLabel:'רמזים – לפי סדר החשיפה'},
+ {id:28,name:'משימת יצירה',emoji:'🎨',category:'creative',answerType:'none',
+  description:'המשתתפים יוצרים משהו בהתאם להנחיה: רעיון, משפט, ציור, צילום או תוצר קצר.',
+  playerView:'מופיעה הנחיה ברורה עם דרישות התוצר והזמן לביצוע.',
+  playerAction:'מכינים תוצר ושולחים או מציגים אותו בהתאם לאופן ההגשה שיוגדר במשחק.'},
+ {id:29,name:'גלריית תמונות חיה',emoji:'📸',category:'creative',answerType:'none',
+  description:'המשתתפים מעלים תמונות מהטלפון, והמנחה מאשר אותן להצגה בגלריה משותפת.',
+  playerView:'טופס בחירת תמונה וגלריה חיה לאחר אישור המנחה.',
+  playerAction:'מעלים תמונה ומוסיפים כיתוב אם רוצים.'}
+];
+const activityGuidesNote='ההסבר מתאר את אופן הפעילות המתוכנן. ממשק המשחק הייעודי לכל סוג פעילות עדיין נבנה ונבדק.';
+
 const avatars=['🦊','🐼','🐸','🦄','🐯','🐨','🐙','🦁','🐧','🐰','🐻','🐲','🤖','👽','🧙','🧚','🦋','🐬','🐢','🐵'];
 let selectedAvatar=avatars[0], selectedCategory='all', currentQuizId=null, currentRoom=null, currentQuestion=0, selectedAnswer=null, db=null, auth=null, unsubscribeRoom=null;
 const $=id=>document.getElementById(id);
@@ -24,24 +115,94 @@ function renderQuizCards(container,quizzes){if(!quizzes.length){container.innerH
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openEditor(){currentQuizId=null;closeQuestionEditor();$('quizName').value='';$('quizDescription').value='';$('questionList').innerHTML='<div class="empty-questions"><span>🧩</span><b>החידון מתחיל כאן</b><small>הוסיפו את הפעילות הראשונה שלכם</small></div>';$('questionCount').textContent='0 פעילויות';$('editorTitle').textContent='יצירת חידון חדש';showPage('create')}
 document.querySelectorAll('[data-go="create"]').forEach(b=>b.addEventListener('click',openEditor));
-function renderPicker(){const query=$('activitySearch').value.trim();const list=activities.filter(a=>(ENABLE_LIVE_GALLERY||a.id!==LIVE_GALLERY_ACTIVITY_ID)&&(selectedCategory==='all'||a.category===selectedCategory)&&a.name.includes(query));$('activityPicker').innerHTML=list.map(a=>`<button class="activity-option" data-activity="${a.id}"><span>${a.emoji}</span><div><b>${a.name}</b><small>${a.category==='knowledge'?'ידע וחידות':a.category==='interactive'?'השתתפות ואינטראקציה':'יצירה ומדיה'}</small></div></button>`).join('')||'<div class="empty-state">לא נמצאו פעילויות</div>';$('activityPicker').querySelectorAll('[data-activity]').forEach(b=>b.addEventListener('click',()=>addActivity(Number(b.dataset.activity))))}
-$('addQuestion').addEventListener('click',()=>{$('activitySearch').value='';selectedCategory='all';document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('selected',b.dataset.cat==='all'));renderPicker();$('activityModal').classList.add('open')});$('closeModal').addEventListener('click',()=>$('activityModal').classList.remove('open'));$('activityModal').addEventListener('click',e=>{if(e.target===$('activityModal'))$('activityModal').classList.remove('open')});$('activitySearch').addEventListener('input',renderPicker);document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{selectedCategory=b.dataset.cat;document.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('selected',x===b));renderPicker()}));
+
+function renderPicker(){
+  const query=$('activitySearch').value.trim().toLowerCase();
+  const list=activities.filter(a=>(ENABLE_LIVE_GALLERY||a.id!==LIVE_GALLERY_ACTIVITY_ID)&&
+    (selectedCategory==='all'||a.category===selectedCategory)&&a.name.toLowerCase().includes(query));
+  $('activityPicker').innerHTML=list.map(a=>'<button class="activity-option" data-activity="'+a.id+'"><span>'+a.emoji+'</span><div><b>'+escapeHtml(a.name)+'</b><small>'+(a.category==='knowledge'?'ידע וחידות':a.category==='interactive'?'השתתפות ואינטראקציה':'יצירה ומדיה')+'</small></div></button>').join('')||'<div class="empty-state">לא נמצאו פעילויות</div>';
+  $('activityPicker').querySelectorAll('[data-activity]').forEach(b=>b.addEventListener('click',()=>addActivity(Number(b.dataset.activity))));
+}
+$('addQuestion').addEventListener('click',()=>{
+  $('activitySearch').value='';selectedCategory='all';
+  document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('selected',b.dataset.cat==='all'));
+  renderPicker();$('activityModal').classList.add('open');
+});
+$('closeModal').addEventListener('click',()=>$('activityModal').classList.remove('open'));
+$('activityModal').addEventListener('click',e=>{if(e.target===$('activityModal'))$('activityModal').classList.remove('open')});
+$('activitySearch').addEventListener('input',renderPicker);
+document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{
+  selectedCategory=b.dataset.cat;
+  document.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('selected',x===b));
+  renderPicker();
+}));
 
 let editingRow=null;
 function questionDefaults(activity){
-  const presets={
-    1:{prompt:'כתבו את השאלה שלכם',answers:['תשובה א','תשובה ב','תשובה ג','תשובה ד'],correct:['תשובה א']},
-    2:{prompt:'כתבו משפט לבדיקה',answers:['נכון','לא נכון'],correct:['נכון']},
-    3:{prompt:'כתבו שאלה שהתשובה שלה מספר',answers:[],correct:['']},
-    4:{prompt:'כתבו שאלה פתוחה',answers:[],correct:[]},
-    7:{prompt:'מה יוצא הדופן?',answers:['אפשרות א','אפשרות ב','אפשרות ג','אפשרות ד'],correct:['אפשרות ד']},
-    10:{prompt:'כתבו את נושא ענן המילים',answers:[],correct:[]},
-    11:{prompt:'על מה תרצו להצביע?',answers:['אפשרות א','אפשרות ב'],correct:[]},
-    12:{prompt:'מה דעתכם?',answers:[],correct:[]},
-    14:{prompt:'דרגו את האפשרויות הבאות',answers:['אפשרות א','אפשרות ב','אפשרות ג'],correct:[]}
+  const defaults={
+    1:{mode:'standard',answers:['תשובה א','תשובה ב','תשובה ג','תשובה ד'],correct:['תשובה א']},
+    3:{mode:'text',answers:[],correct:[]},
+    5:{answers:['שלב ראשון','שלב שני','שלב שלישי'],correct:[]},
+    6:{pairs:[{left:'מושג א',right:'הגדרה א'},{left:'מושג ב',right:'הגדרה ב'}]},
+    8:{mode:'emoji',answers:['תשובה א','תשובה ב','תשובה ג'],correct:['תשובה א']},
+    10:{mode:'word_cloud',answers:[],correct:[]},
+    11:{mode:'poll',answers:['אפשרות א','אפשרות ב','אפשרות ג'],correct:[]},
+    20:{answers:['אפשרות א','אפשרות ב','אפשרות ג','אפשרות ד']},
+    21:{answers:['ידע כללי','מדע','היסטוריה','תרבות']},
+    22:{answers:['רמז ראשון','רמז שני','רמז שלישי']},
+    28:{answers:[],correct:[]}
   };
-  const p=presets[activity.id]||{prompt:'כתבו הנחיה עבור: '+activity.name,answers:[],correct:[]};
-  return {prompt:p.prompt,answers:[...p.answers],correct:[...p.correct],time:20,points:100,explanation:''};
+  const preset=defaults[activity.id]||{answers:[],correct:[]};
+  return {mode:preset.mode|| (activity.modes?.[0]?.value||''),prompt:'',answers:[...(preset.answers||[])],correct:[...(preset.correct||[])],pairs:(preset.pairs||[]).map(p=>({...p})),time:20,points:100,explanation:'',mediaType:activity.mediaDefault||'image',mediaUrl:'',secondMediaUrl:'',expectedAnswer:''};
+}
+function getCurrentMode(activity,config){
+  return activity.modes?.find(m=>m.value===config.mode)||activity.modes?.[0]||null;
+}
+function refreshActivityGuide(activity,config){
+  const mode=getCurrentMode(activity,config);
+  $('questionGuideWhat').textContent=activity.description+(mode?' '+mode.help:'');
+  $('questionGuideSee').textContent=activity.playerView;
+  $('questionGuideDo').textContent=activity.playerAction;
+  $('questionGuideNote').textContent=activityGuidesNote;
+}
+function renderModePicker(activity,config){
+  const field=$('questionModeField');
+  if(!activity.modes||!activity.modes.length){field.hidden=true;return}
+  field.hidden=false;
+  $('questionMode').innerHTML=activity.modes.map(mode=>'<option value="'+mode.value+'">'+escapeHtml(mode.label)+'</option>').join('');
+  $('questionMode').value=config.mode||activity.modes[0].value;
+}
+function collectAnswerRows(){
+  return [...$('questionOptionsList').querySelectorAll('.answer-editor-row')].map(row=>({
+    text:row.querySelector('.answer-option-input').value.trim(),
+    correct:!!row.querySelector('.answer-correct-input')?.checked
+  }));
+}
+function renderAnswerRows(activity,answers,correct){
+  const field=$('questionOptionsField');
+  const kind=activity.answerType;
+  if(!['options','clues'].includes(kind)){field.hidden=true;return}
+  field.hidden=false;
+  $('questionOptionsLabel').textContent=activity.optionsLabel||(kind==='clues'?'רמזים – לפי סדר החשיפה':'אפשרויות תשובה – כל תשובה בתיבה נפרדת');
+  $('questionOptionsHint').textContent=activity.optionsHint||(activity.correctAnswers?'סמנו בתיבה שליד כל אפשרות אם היא תשובה נכונה. אפשר לסמן יותר מאחת.':'הוסיפו כל פריט בתיבה נפרדת. הסדר חשוב רק בסוגי פעילות שבהם צוין.');
+  const showCorrect=!!activity.correctAnswers;
+  $('questionOptionsList').innerHTML=(answers||[]).map((answer,index)=>{
+    const text=typeof answer==='string'?answer:(answer.text||'');
+    const isCorrect=(correct||[]).includes(text);
+    return '<div class="answer-editor-row" data-index="'+index+'"><span class="answer-index">'+(index+1)+'</span><input class="field answer-option-input" type="text" value="'+escapeHtml(text)+'" placeholder="כתבו אפשרות '+(index+1)+'"><label class="answer-correct-toggle" '+(showCorrect?'':'hidden')+'><input class="answer-correct-input" type="checkbox" '+(isCorrect?'checked':'')+'><span>תשובה נכונה</span></label><div class="answer-row-actions"><button type="button" class="answer-move" data-move="-1" title="הזזה למעלה">↑</button><button type="button" class="answer-move" data-move="1" title="הזזה למטה">↓</button><button type="button" class="answer-remove" title="הסרת אפשרות">×</button></div></div>';
+  }).join('');
+}
+function collectPairs(){
+  return [...$('questionPairsList').querySelectorAll('.pair-editor-row')].map(row=>({
+    left:row.querySelector('.pair-left').value.trim(),
+    right:row.querySelector('.pair-right').value.trim()
+  }));
+}
+function renderPairs(pairs){
+  $('questionPairsField').hidden=false;
+  $('questionPairsList').innerHTML=(pairs||[]).map((pair,index)=>
+    '<div class="pair-editor-row"><span class="answer-index">'+(index+1)+'</span><input class="field pair-left" type="text" value="'+escapeHtml(pair.left||'')+'" placeholder="פריט ראשון"><span class="pair-connector">↔</span><input class="field pair-right" type="text" value="'+escapeHtml(pair.right||'')+'" placeholder="בן הזוג המתאים"><button type="button" class="answer-remove pair-remove" title="הסרת זוג">×</button></div>'
+  ).join('');
 }
 function addActivity(id){
   const activity=activities.find(x=>x.id===id);
@@ -58,15 +219,59 @@ function addActivity(id){
   $('activityModal').classList.remove('open');
   openQuestionEditor(row);
 }
-
-$('questionList').addEventListener('click',event=>{const row=event.target.closest('.question-row');if(!row||event.target.closest('.q-delete'))return;openQuestionEditor(row)});
-function updateQuestionCount(){
-  const count=$('questionList').querySelectorAll('.question-row').length;
-  $('questionCount').textContent=count+' פעילויות';
-  if(!count){
-    $('questionList').innerHTML='<div class="empty-questions"><span>🧩</span><b>החידון מתחיל כאן</b><small>הוסיפו את הפעילות הראשונה שלכם</small></div>';
-    closeQuestionEditor();
-  }
+$('questionList').addEventListener('click',event=>{
+  const row=event.target.closest('.question-row');
+  if(!row||event.target.closest('.q-delete'))return;
+  openQuestionEditor(row);
+});
+$('questionOptionsList').addEventListener('click',event=>{
+  const row=event.target.closest('.answer-editor-row');
+  if(!row)return;
+  if(event.target.closest('.answer-remove')){row.remove();renumberOptionRows();return}
+  const move=event.target.closest('[data-move]');
+  if(move){const direction=Number(move.dataset.move);if(direction<0&&row.previousElementSibling)row.parentElement.insertBefore(row,row.previousElementSibling);if(direction>0&&row.nextElementSibling)row.parentElement.insertBefore(row.nextElementSibling,row);renumberOptionRows()}
+});
+$('questionPairsList').addEventListener('click',event=>{
+  if(event.target.closest('.pair-remove'))event.target.closest('.pair-editor-row').remove();
+  renumberPairRows();
+});
+function renumberOptionRows(){
+  [...$('questionOptionsList').children].forEach((row,index)=>{row.querySelector('.answer-index').textContent=index+1;row.querySelector('.answer-option-input').placeholder='כתבו אפשרות '+(index+1)});
+}
+function renumberPairRows(){
+  [...$('questionPairsList').children].forEach((row,index)=>row.querySelector('.answer-index').textContent=index+1);
+}
+$('addAnswerOption').addEventListener('click',()=>{
+  const activity=activities.find(x=>x.id===Number(editingRow?.dataset.activity));
+  if(!activity)return;
+  const rows=collectAnswerRows();
+  rows.push({text:'',correct:false});
+  renderAnswerRows(activity,rows.map(x=>x.text),rows.filter(x=>x.correct).map(x=>x.text));
+  const last=$('questionOptionsList').lastElementChild;
+  last?.querySelector('.answer-option-input')?.focus();
+});
+$('addPair').addEventListener('click',()=>{
+  const pairs=collectPairs();pairs.push({left:'',right:''});renderPairs(pairs);
+  $('questionPairsList').lastElementChild?.querySelector('.pair-left')?.focus();
+});
+function updateDynamicEditorFields(activity,config){
+  const mode=getCurrentMode(activity,config);
+  $('questionExpectedAnswerField').hidden=activity.id!==3;
+  $('questionMediaField').hidden=![8,13,15,18].includes(activity.id);
+  $('questionSecondMediaField').hidden=activity.id!==18;
+  $('questionMediaType').value=config.mediaType||activity.mediaDefault||'image';
+  $('questionMediaUrl').value=config.mediaUrl||'';
+  $('questionSecondMediaUrl').value=config.secondMediaUrl||'';
+  $('questionExpectedAnswer').value=config.expectedAnswer||'';
+  if(activity.id===6){renderPairs(config.pairs||[])}else{$('questionPairsField').hidden=true}
+  renderAnswerRows(activity,config.answers||[],config.correct||[]);
+  const label=activity.answerType==='clues'?'רמז':activity.id===5?'פריט':activity.id===20?'פלח בגלגל':activity.id===21?'קטגוריה':'אפשרות';
+  $('addAnswerOption').textContent='+ הוספת '+label;
+  if(activity.id===22)$('questionOptionsHint').textContent='כל רמז ייחשף בנפרד. כתבו אותם לפי הסדר שבו תרצו לחשוף אותם.';
+  if(activity.id===5)$('questionOptionsHint').textContent=activity.optionsHint;
+  if(activity.id===1||activity.id===8)$('questionOptionsHint').textContent='סמנו בתיבה ליד כל תשובה את האפשרויות הנכונות. אפשר לסמן יותר מאחת.';
+  if(activity.id===11)$('questionOptionsHint').textContent=mode?.help||'הוסיפו אפשרויות להצבעה.';
+  refreshActivityGuide(activity,config);
 }
 function openQuestionEditor(row){
   editingRow=row;
@@ -75,15 +280,11 @@ function openQuestionEditor(row){
   $('questionEditor').hidden=false;
   $('questionEditorTitle').textContent='עריכת '+activity.name;
   $('questionPrompt').value=config.prompt||'';
-  $('questionAnswers').value=(config.answers||[]).join(String.fromCharCode(10));
-  $('questionCorrect').value=(config.correct||[]).join(String.fromCharCode(10));
   $('questionTime').value=config.time??20;
   $('questionPoints').value=config.points??100;
   $('questionExplanation').value=config.explanation||'';
-  const noOptions=[3,4,10,12,22,23,25,27,28].includes(activity.id);
-  const noCorrect=[4,10,11,12,14,19,20,22,23,24,26,28].includes(activity.id);
-  $('questionAnswersField').hidden=noOptions;
-  $('questionCorrectField').hidden=noCorrect;
+  renderModePicker(activity,config);
+  updateDynamicEditorFields(activity,config);
   document.querySelectorAll('.question-row').forEach(item=>item.classList.toggle('editing',item===row));
   $('questionEditor').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
@@ -92,21 +293,43 @@ function closeQuestionEditor(){
   if($('questionEditor'))$('questionEditor').hidden=true;
   document.querySelectorAll('.question-row').forEach(item=>item.classList.remove('editing'));
 }
+$('questionMode').addEventListener('change',()=>{
+  if(!editingRow)return;
+  const activity=activities.find(x=>x.id===Number(editingRow.dataset.activity));
+  const config=JSON.parse(editingRow.dataset.config||'{}');
+  config.mode=$('questionMode').value;
+  if(activity.id===1&&config.mode==='true_false'){config.answers=['נכון','לא נכון'];config.correct=[]}
+  if(activity.id===1&&config.mode!=='true_false'&&config.answers.join('|')==='נכון|לא נכון'){config.answers=['תשובה א','תשובה ב'];config.correct=[]}
+  if(activity.id===3&&config.mode==='number')$('questionExpectedAnswer').placeholder='למשל: 42';
+  updateDynamicEditorFields(activity,config);
+});
 $('saveQuestion').addEventListener('click',()=>{
   if(!editingRow)return;
   const activity=activities.find(x=>x.id===Number(editingRow.dataset.activity));
+  const mode=$('questionMode').value||'';
+  const answerRows=collectAnswerRows().filter(row=>row.text);
+  const answers=answerRows.map(row=>row.text);
+  const correct=answerRows.filter(row=>row.correct).map(row=>row.text);
+  const pairs=collectPairs().filter(pair=>pair.left||pair.right);
   const config={
+    mode,
     prompt:$('questionPrompt').value.trim(),
-    answers:$('questionAnswers').value.split(String.fromCharCode(10)).map(value=>value.trim()).filter(Boolean),
-    correct:$('questionCorrect').value.split(String.fromCharCode(10)).map(value=>value.trim()).filter(Boolean),
+    answers,correct,pairs,
     time:Math.max(5,Math.min(300,Number($('questionTime').value)||20)),
     points:Math.max(0,Math.min(10000,Number($('questionPoints').value)||0)),
-    explanation:$('questionExplanation').value.trim()
+    explanation:$('questionExplanation').value.trim(),
+    expectedAnswer:$('questionExpectedAnswer').value.trim(),
+    mediaType:$('questionMediaType').value,
+    mediaUrl:$('questionMediaUrl').value.trim(),
+    secondMediaUrl:$('questionSecondMediaUrl').value.trim()
   };
   if(!config.prompt){toast('צריך לכתוב נוסח שאלה או הנחיה');$('questionPrompt').focus();return}
-  if([1,2,7,11,14].includes(activity.id)&&config.answers.length<2){toast('הוסיפו לפחות שתי אפשרויות תשובה');return}
-  if([1,2,7].includes(activity.id)&&!config.correct.length){toast('יש לציין לפחות תשובה נכונה אחת');return}
-  if(config.correct.some(answer=>!config.answers.includes(answer))){toast('התשובות הנכונות צריכות להופיע גם ברשימת האפשרויות');return}
+  if([1,5,8,11,20,21].includes(activity.id)&&answers.length<2&&!(activity.id===11&&mode==='confidence')){toast('הוסיפו לפחות שתי אפשרויות או פריטים');return}
+  if([1,8].includes(activity.id)&&answers.length&&!correct.length){toast('סמנו לפחות תשובה נכונה אחת');return}
+  if(activity.id===6&&(pairs.length<2||pairs.some(pair=>!pair.left||!pair.right))){toast('השלימו לפחות שני זוגות. בכל זוג נדרשים שני פריטים.');return}
+  if(activity.id===22&&answers.length<2){toast('הוסיפו לפחות שני רמזים לפי סדר החשיפה');return}
+  if([8,13,15,18].includes(activity.id)&&!config.mediaUrl){toast('הוסיפו קישור למדיה כדי שהפעילות תהיה ברורה למשתתפים');$('questionMediaUrl').focus();return}
+  if(activity.id===18&&!config.secondMediaUrl){toast('הוסיפו קישור גם לתמונה השנייה');$('questionSecondMediaUrl').focus();return}
   editingRow.dataset.config=JSON.stringify(config);
   editingRow.querySelector('.q-info small').textContent='נערך · '+config.prompt;
   closeQuestionEditor();
@@ -131,6 +354,7 @@ $('saveQuiz').addEventListener('click',()=>{
   $('saveStatus').textContent='נשמר עכשיו';
   renderRecent();
 });
+
 function launchLobby(q){currentQuizId=q.id;currentRoom={code:String(Math.floor(100000+Math.random()*900000)),quiz:q,players:[{name:'משתתף לדוגמה',avatar:'🦊'}]};$('roomCodeDisplay').textContent=currentRoom.code;$('lobbyPlayers').innerHTML=currentRoom.players.map(p=>`<div class="player-chip">${p.avatar} ${escapeHtml(p.name)}</div>`).join('');showPage('lobby');if(isFirebaseConfigured)createLiveRoom(q).catch(err=>{console.error(err);toast('לא הצלחנו להתחבר ל־Firebase. בדקו את ההגדרות.')});}
 async function connectFirebase(){if(!isFirebaseConfigured)return false;const app=getApps().length ? getApp() : initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);await signInAnonymously(auth);return true}
 async function createLiveRoom(q){await connectFirebase();const roomRef=doc(db,'rooms',currentRoom.code);await setDoc(roomRef,{code:currentRoom.code,quiz:q,hostUid:auth.currentUser.uid,status:'lobby',createdAt:serverTimestamp(),settings:q.settings});unsubscribeRoom=onSnapshot(collection(db,'rooms',currentRoom.code,'participants'),snap=>{const players=snap.docs.map(d=>d.data());$('lobbyPlayers').innerHTML=players.map(p=>`<div class="player-chip">${p.avatar||'🙂'} ${escapeHtml(p.name||'משתתף')}</div>`).join('')||'<small>ממתינים למשתתפים…</small>'});toast('חדר המשחק נפתח ב־Firebase');}
@@ -138,7 +362,44 @@ $('continueJoin').addEventListener('click',()=>{const code=$('joinCode').value.t
 function renderAvatars(){$('avatarGrid').innerHTML=avatars.map(a=>`<button class="avatar-option ${a===selectedAvatar?'selected':''}" data-avatar="${a}" aria-label="דמות ${a}">${a}</button>`).join('');document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click',()=>{selectedAvatar=b.dataset.avatar;renderAvatars()}))}
 $('enterGame').addEventListener('click',async()=>{const name=$('playerName').value.trim();if(!name){toast('כתבו כינוי כדי להמשיך');return}if(isFirebaseConfigured){try{await connectFirebase();const roomRef=doc(db,'rooms',currentRoom.code);const room=await getDoc(roomRef);if(!room.exists()){toast('לא נמצא משחק עם הקוד הזה');return}await addDoc(collection(db,'rooms',currentRoom.code,'participants'),{name,avatar:selectedAvatar,uid:auth.currentUser.uid,joinedAt:serverTimestamp()});toast('הצטרפתם למשחק!')}catch(e){console.error(e);toast('ההצטרפות נכשלה. בדקו את החיבור וההרשאות.');return}}else toast('מצב תצוגה מקדימה: המשתתף נוסף מקומית');currentRoom.player={name,avatar:selectedAvatar};$('lobbyPlayers').innerHTML+=`<div class="player-chip">${selectedAvatar} ${escapeHtml(name)}</div>`;showPage('lobby')});
 const demoQuestions=[{name:'בחירה מרובה',emoji:'🧠',prompt:'מהי בירת ישראל?',answers:['ירושלים','תל אביב','חיפה','באר שבע']},{name:'נכון / לא נכון',emoji:'✔️',prompt:'השמש היא כוכב.',answers:['נכון','לא נכון']},{name:'גלריית תמונות חיה',emoji:'📸',prompt:'איזו תמונה מייצגת את מצב הרוח שלכם היום?',answers:['העלאת תמונה 📷']}];
-function showDemoQuestion(){const q=currentRoom.quiz?.questions?.[currentQuestion];const item=q?{...q,answers:(q.answers&&q.answers.length?q.answers:[])}:demoQuestions[currentQuestion%demoQuestions.length];$('playProgress').textContent=`פעילות ${currentQuestion+1}`;$('playEmoji').textContent=item.emoji;$('playType').textContent=item.name;$('playQuestion').textContent=item.prompt;$('playAnswers').innerHTML=(item.answers||demoQuestions[0].answers).map(a=>`<button class="answer-option">${a}</button>`).join('');$('playFeedback').textContent='מצב הדגמה – בחרו תשובה כדי להתנסות';$('playAnswers').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{selectedAnswer=b.textContent;$('playAnswers').querySelectorAll('button').forEach(x=>x.classList.toggle('chosen',x===b));$('playFeedback').textContent='הבחירה נקלטה בממשק ההדגמה'}));$('nextActivity').textContent=currentQuestion>=((currentRoom.quiz?.questions?.length||demoQuestions.length)-1)?'לסיום המשחק ←':'הפעילות הבאה ←'}
+function showDemoQuestion(){
+  const q=currentRoom.quiz?.questions?.[currentQuestion];
+  const item=q?{...q,answers:q.answers||[]}:demoQuestions[currentQuestion%demoQuestions.length];
+  $('playProgress').textContent='פעילות '+(currentQuestion+1);
+  $('playEmoji').textContent=item.emoji||'🧩';
+  $('playType').textContent=item.name||'פעילות';
+  $('playQuestion').textContent=item.prompt||'';
+  const mediaBox=$('playMedia');
+  mediaBox.innerHTML='';
+  mediaBox.hidden=true;
+  const safeUrl=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}};
+  const mediaUrl=safeUrl(item.mediaUrl||'');
+  if(mediaUrl){
+    mediaBox.hidden=false;
+    if(item.mediaType==='audio'){
+      const audio=document.createElement('audio');audio.controls=true;audio.src=mediaUrl;mediaBox.append(audio);
+    }else if(item.mediaType==='video'){
+      const video=document.createElement('video');video.controls=true;video.src=mediaUrl;video.playsInline=true;mediaBox.append(video);
+    }else{
+      const image=document.createElement('img');image.src=mediaUrl;image.alt='מדיה המצורפת לשאלה';mediaBox.append(image);
+      const second=safeUrl(item.secondMediaUrl||'');
+      if(second){const secondImage=document.createElement('img');secondImage.src=second;secondImage.alt='תמונה שנייה להשוואה';mediaBox.append(secondImage)}
+    }
+  }
+  const answerList=item.answers||[];
+  $('playAnswers').innerHTML=answerList.map(answer=>'<button class="answer-option" type="button">'+escapeHtml(answer)+'</button>').join('');
+  if(!answerList.length){
+    const explanation=document.createElement('p');explanation.className='play-instruction';explanation.textContent=item.explanation||'ההנחיה המלאה תוצג כאן במסך המשתתף.';
+    $('playAnswers').append(explanation);
+  }
+  $('playFeedback').textContent='מצב הדגמה – בחרו תשובה כדי להתנסות';
+  $('playAnswers').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
+    selectedAnswer=button.textContent;
+    $('playAnswers').querySelectorAll('button').forEach(other=>other.classList.toggle('chosen',other===button));
+    $('playFeedback').textContent='הבחירה נקלטה בממשק ההדגמה';
+  }));
+  $('nextActivity').textContent=currentQuestion>=((currentRoom.quiz?.questions?.length||demoQuestions.length)-1)?'לסיום המשחק ←':'הפעילות הבאה ←';
+}
 $('startDemo').addEventListener('click',()=>{currentQuestion=0;showPage('play');showDemoQuestion()});$('nextActivity').addEventListener('click',()=>{currentQuestion++;const total=currentRoom.quiz?.questions?.length||demoQuestions.length;if(currentQuestion>=total){showPage('results')}else showDemoQuestion()});
 if(isFirebaseConfigured){document.querySelector('.top-status').textContent='Firebase מוגדר';}else{document.querySelector('.top-status').textContent='תצוגה מקדימה';}
 renderRecent();renderAvatars();
