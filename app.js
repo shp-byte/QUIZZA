@@ -477,12 +477,16 @@ function handleAuthState(user){
     showPage('home');
     loadUserQuizzes();
   }else if(user&&user.isAnonymous){
-    guestSession=true;
-    $('loginGate').classList.add('visible');
     $('hostProfileName').hidden=true;
     $('signOutBtn').hidden=true;
     $('topStatus').textContent='מצב משתתף';
+    if(guestSession){
+      $('loginGate').classList.remove('visible');
+    }else{
+      $('loginGate').classList.add('visible');
+    }
   }else{
+    guestSession=false;
     $('loginGate').classList.add('visible');
     $('hostProfileName').hidden=true;
     $('signOutBtn').hidden=true;
