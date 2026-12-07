@@ -15,3 +15,8 @@
 .question-editor .settings-grid{margin-top:12px}
 .editor-actions{display:flex;justify-content:flex-start;gap:10px;margin-top:18px}
 @media(max-width:600px){.editor-actions{flex-direction:column}.editor-actions .btn{width:100%}}
+
+/* Clear edit affordance and click target */
+.question-row .q-open{width:100%;min-height:48px}
+.question-row .edit-label{margin-right:auto;white-space:nowrap;border-radius:9px;padding:6px 11px;background:#f0efff;color:#5148e5;font-size:12px;font-weight:800}
+.question-row .q-delete{flex-shrink:0}
