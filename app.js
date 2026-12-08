@@ -170,53 +170,149 @@ function showQuestionMediaPreview(url){
  if(url){const image=document.createElement('img');image.src=url;image.alt='תמונה המצורפת לשאלה';preview.append(image)}
 }
 
-function drawHotspotSelection(){
-  const marker=$('questionHotspotSelection');
-  const stage=$('questionHotspotStage');
-  if(!marker||!stage)return;
-  if(!currentHotspot){marker.hidden=true;return}
-  marker.hidden=false;
-  marker.style.left=(currentHotspot.x*100)+'%';
-  marker.style.top=(currentHotspot.y*100)+'%';
-  marker.style.width=(currentHotspot.width*100)+'%';
-  marker.style.height=(currentHotspot.height*100)+'%';
+
+function normalizeHotspots(config){
+  if(Array.isArray(config?.hotspots))return config.hotspots.filter(area=>area&&Number.isFinite(area.x)&&Number.isFinite(area.y)&&Number.isFinite(area.width)&&Number.isFinite(area.height)).map(area=>({...area}));
+  if(config?.hotspot&&Number.isFinite(config.hotspot.x))return [{...config.hotspot}];
+  return [];
 }
-function renderQuestionHotspotEditor(url,hotspot=currentHotspot){
+function drawHotspotSelection(){
+  const layer=$('questionHotspotSelections');
+  if(!layer)return;
+  layer.replaceChildren();
+  currentHotspots.forEach((area,index)=>{
+    const marker=document.createElement('div');
+    marker.className='hotspot-editor-selection'+(index===selectedHotspotIndex?' is-selected':'');
+    marker.style.left=(area.x*100)+'%';
+    marker.style.top=(area.y*100)+'%';
+    marker.style.width=(area.width*100)+'%';
+    marker.style.height=(area.height*100)+'%';
+    marker.setAttribute('aria-label','אזור נכון '+(index+1));
+    const number=document.createElement('span');
+    number.className='hotspot-marker-number';
+    number.textContent=String(index+1);
+    marker.append(number);
+    layer.append(marker);
+  });
+}
+function renderHotspotAreaList(){
+  const list=$('questionHotspotList');
+  if(!list)return;
+  list.replaceChildren();
+  if(!currentHotspots.length){
+    const empty=document.createElement('p');
+    empty.className='hotspot-list-empty';
+    empty.textContent='עדיין לא הוגדרו אזורים נכונים.';
+    list.append(empty);
+  }
+  currentHotspots.forEach((area,index)=>{
+    const row=document.createElement('div');
+    row.className='hotspot-area-row'+(index===selectedHotspotIndex?' selected':'');
+    const select=document.createElement('button');
+    select.type='button';select.className='hotspot-area-select';
+    select.dataset.hotspotSelect=String(index);
+    select.textContent='אזור '+(index+1)+(index===selectedHotspotIndex?' · בעריכה':'');
+    const remove=document.createElement('button');
+    remove.type='button';remove.className='hotspot-area-remove';
+    remove.dataset.hotspotDelete=String(index);
+    remove.setAttribute('aria-label','הסרת אזור '+(index+1));
+    remove.title='הסרת אזור '+(index+1);remove.textContent='×';
+    row.append(select,remove);list.append(row);
+  });
+  drawHotspotSelection();
+}
+function renderQuestionHotspotEditor(url,hotspots=currentHotspots){
   const field=$('questionHotspotField'),stage=$('questionHotspotStage'),image=$('questionHotspotImage');
   if(!field||!stage||!image)return;
-  currentHotspot=hotspot?{...hotspot}:null;
+  currentHotspots=Array.isArray(hotspots)?hotspots.map(area=>({...area})):(hotspots?[{...hotspots}]:[]);
+  selectedHotspotIndex=currentHotspots.length?Math.min(Math.max(selectedHotspotIndex,0),currentHotspots.length-1):-1;
+  hotspotAddMode=false;
   field.hidden=Number(editingRow?.dataset.activity)!==13;
-  if(!url){stage.hidden=true;$('questionHotspotStatus').textContent='תחילה צרפו תמונה לשאלה.';drawHotspotSelection();return}
+  renderHotspotAreaList();
+  if(!url){
+    stage.hidden=true;
+    $('questionHotspotStatus').textContent='תחילה צרפו תמונה לשאלה.';
+    return;
+  }
   stage.hidden=false;
-  $('questionHotspotStatus').textContent=currentHotspot?'האזור הנכון מסומן. אפשר לגרור מחדש כדי לשנות אותו.':'גררו עם העכבר או האצבע סביב האזור שנחשב לתשובה הנכונה.';
+  $('questionHotspotStatus').textContent=currentHotspots.length
+    ?'הוגדרו '+currentHotspots.length+' אזורים. בחרי אזור מהרשימה כדי לערוך אותו, או הוסיפי אזור חדש.'
+    :'לחצי על „הוספת אזור” ואז גררי מלבן סביב האזור הנכון בתמונה.';
   if(image.src!==url){image.onload=drawHotspotSelection;image.src=url}else drawHotspotSelection();
 }
-function clearQuestionHotspot(){
-  currentHotspot=null;
-  drawHotspotSelection();
-  $('questionHotspotStatus').textContent='הסימון הוסר. גררו על התמונה כדי להגדיר אזור נכון.';
+function addQuestionHotspot(){
+  if(!hotspotImageUrl||!$('questionHotspotImage')?.naturalWidth){
+    toast('תחילה צרפי תמונה לשאלה');return;
+  }
+  if(currentHotspots.length>=30){toast('אפשר להגדיר עד 30 אזורים בתמונה אחת');return}
+  hotspotAddMode=true;
+  selectedHotspotIndex=-1;
+  renderHotspotAreaList();
+  $('questionHotspotStatus').textContent='גררי עכשיו על התמונה כדי ליצור אזור נכון חדש.';
+  $('questionHotspotStage').classList.add('adding-hotspot');
 }
-$('clearQuestionHotspot')?.addEventListener('click',clearQuestionHotspot);
+function selectQuestionHotspot(index){
+  if(!Number.isInteger(index)||index<0||index>=currentHotspots.length)return;
+  hotspotAddMode=false;
+  selectedHotspotIndex=index;
+  $('questionHotspotStage').classList.remove('adding-hotspot');
+  renderHotspotAreaList();
+  $('questionHotspotStatus').textContent='אזור '+(index+1)+' נבחר. גררי על התמונה כדי לשנות את מיקומו וגודלו.';
+}
+function removeQuestionHotspot(index){
+  if(!Number.isInteger(index)||index<0||index>=currentHotspots.length)return;
+  currentHotspots.splice(index,1);
+  if(!currentHotspots.length)selectedHotspotIndex=-1;
+  else if(selectedHotspotIndex===index)selectedHotspotIndex=Math.min(index,currentHotspots.length-1);
+  else if(selectedHotspotIndex>index)selectedHotspotIndex--;
+  renderHotspotAreaList();
+  $('questionHotspotStatus').textContent=currentHotspots.length
+    ?'האזור הוסר. נותרו '+currentHotspots.length+' אזורים.'
+    :'לא נותרו אזורים. לחצי „הוספת אזור” כדי ליצור סימון חדש.';
+  if(typeof renderCurrentSlidePreview==='function')renderCurrentSlidePreview();
+}
+$('addQuestionHotspot')?.addEventListener('click',addQuestionHotspot);
+$('removeSelectedQuestionHotspot')?.addEventListener('click',()=>{
+  if(selectedHotspotIndex<0){toast('בחרי אזור מהרשימה להסרה');return}
+  removeQuestionHotspot(selectedHotspotIndex);
+});
+$('questionHotspotList')?.addEventListener('click',event=>{
+  const select=event.target.closest('[data-hotspot-select]');
+  if(select){selectQuestionHotspot(Number(select.dataset.hotspotSelect));return}
+  const remove=event.target.closest('[data-hotspot-delete]');
+  if(remove)removeQuestionHotspot(Number(remove.dataset.hotspotDelete));
+});
 $('questionHotspotStage')?.addEventListener('pointerdown',event=>{
-  if(!editingRow||Number(editingRow.dataset.activity)!==13)return;
+  if(!editingRow||Number(editingRow.dataset.activity)!==13||hotspotDragStart)return;
   const image=$('questionHotspotImage');
   if(!image||!image.complete||!image.naturalWidth)return;
   const rect=image.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
+  if(!hotspotAddMode&&selectedHotspotIndex<0){
+    $('questionHotspotStatus').textContent='בחרי אזור קיים לעריכה או לחצי על „הוספת אזור”.';
+    return;
+  }
   event.preventDefault();
   const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
   const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
   hotspotDragStart={x,y};
   $('questionHotspotStage').setPointerCapture?.(event.pointerId);
-  currentHotspot={x,y,width:0,height:0};
+  if(hotspotAddMode){
+    currentHotspots.push({x,y,width:0,height:0});
+    selectedHotspotIndex=currentHotspots.length-1;
+    hotspotAddMode=false;
+  }
+  hotspotDragIndex=selectedHotspotIndex;
+  currentHotspots[hotspotDragIndex]={x,y,width:0,height:0};
+  $('questionHotspotStage').classList.remove('adding-hotspot');
   drawHotspotSelection();
 });
 $('questionHotspotStage')?.addEventListener('pointermove',event=>{
-  if(!hotspotDragStart)return;
+  if(!hotspotDragStart||hotspotDragIndex<0)return;
   const image=$('questionHotspotImage'),rect=image.getBoundingClientRect();
   const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
   const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
-  currentHotspot={
+  currentHotspots[hotspotDragIndex]={
     x:Math.min(hotspotDragStart.x,x),
     y:Math.min(hotspotDragStart.y,y),
     width:Math.abs(x-hotspotDragStart.x),
@@ -227,18 +323,23 @@ $('questionHotspotStage')?.addEventListener('pointermove',event=>{
 function finishHotspotDrag(){
   if(!hotspotDragStart)return;
   hotspotDragStart=null;
-  if(currentHotspot&&(currentHotspot.width<0.025||currentHotspot.height<0.025)){
-    const centerX=currentHotspot.x+currentHotspot.width/2;
-    const centerY=currentHotspot.y+currentHotspot.height/2;
-    const size=0.08;
-    currentHotspot={x:Math.max(0,Math.min(1-size,centerX-size/2)),y:Math.max(0,Math.min(1-size,centerY-size/2)),width:size,height:size};
+  if(hotspotDragIndex>=0){
+    let area=currentHotspots[hotspotDragIndex];
+    if(area&&(area.width<0.025||area.height<0.025)){
+      const centerX=area.x+area.width/2,centerY=area.y+area.height/2,size=0.08;
+      area={x:Math.max(0,Math.min(1-size,centerX-size/2)),y:Math.max(0,Math.min(1-size,centerY-size/2)),width:size,height:size};
+      currentHotspots[hotspotDragIndex]=area;
+    }
   }
-  drawHotspotSelection();
-  $('questionHotspotStatus').textContent=currentHotspot?'האזור הנכון הוגדר. שמרי את הפעילות כדי לשמור אותו.':'לא נבחר אזור.';
+  hotspotDragIndex=-1;
+  renderHotspotAreaList();
+  $('questionHotspotStage').classList.remove('adding-hotspot');
+  $('questionHotspotStatus').textContent='נשמרו בעריכה '+currentHotspots.length+' אזורים. לחצי „שמירת הפעילות” כדי לשמור אותם בחידון.';
   if(typeof renderCurrentSlidePreview==='function')renderCurrentSlidePreview();
 }
 $('questionHotspotStage')?.addEventListener('pointerup',finishHotspotDrag);
 $('questionHotspotStage')?.addEventListener('pointercancel',finishHotspotDrag);
+
 
 
 function isHostUser(){return !!auth?.currentUser&&!auth.currentUser.isAnonymous}
@@ -382,8 +483,11 @@ document.querySelectorAll('[data-cat]').forEach(button=>button.addEventListener(
 }));
 
 let editingRow=null, selectedSlideRow=null;
-let currentHotspot=null;
+let currentHotspots=[];
+let selectedHotspotIndex=-1;
+let hotspotAddMode=false;
 let hotspotDragStart=null;
+let hotspotDragIndex=-1;
 let hotspotImageUrl='';
 function questionDefaults(activity){
   const defaults={
@@ -394,7 +498,7 @@ function questionDefaults(activity){
     21:{answers:['','','','']},22:{answers:['','','']},28:{answers:[],correct:[]}
   };
   const preset=defaults[activity.id]||{answers:[],correct:[]};
-  return {mode:preset.mode|| (activity.modes?.[0]?.value||''),prompt:'',answers:[...(preset.answers||[])],correct:[...(preset.correct||[])],pairs:(preset.pairs||[]).map(p=>({...p})),hotspot:null,time:20,points:100,explanation:'',mediaType:activity.mediaDefault||'image',mediaUrl:'',secondMediaUrl:'',expectedAnswer:''};
+  return {mode:preset.mode|| (activity.modes?.[0]?.value||''),prompt:'',answers:[...(preset.answers||[])],correct:[...(preset.correct||[])],pairs:(preset.pairs||[]).map(p=>({...p})),hotspots:[],time:20,points:100,explanation:'',mediaType:activity.mediaDefault||'image',mediaUrl:'',secondMediaUrl:'',expectedAnswer:''};
 }
 function getCurrentMode(activity,config){
   return activity.modes?.find(m=>m.value===config.mode)||activity.modes?.[0]||null;
@@ -516,7 +620,7 @@ $('questionMediaFile').addEventListener('change',async event=>{
     const url=await uploadQuizImage(file);
     if(!url){status.textContent='';return}
     $('questionMediaType').value='image';$('questionMediaUrl').value=url;showQuestionMediaPreview(url);
-    if(Number(editingRow?.dataset.activity)===13){currentHotspot=null;hotspotImageUrl=url;renderQuestionHotspotEditor(url,null)}
+    if(Number(editingRow?.dataset.activity)===13){currentHotspots=[];selectedHotspotIndex=-1;hotspotImageUrl=url;renderQuestionHotspotEditor(url,[])}
     status.textContent='התמונה צורפה לשאלה';renderCurrentSlidePreview();toast('התמונה צורפה לשאלה');
   }catch(error){console.error(error);status.textContent='ההעלאה נכשלה';toast(error.message||'לא ניתן להעלות את התמונה')}
   finally{event.target.disabled=false;event.target.value=''}
@@ -560,10 +664,11 @@ function updateDynamicEditorFields(activity,config){
   $('questionMediaUrl').value=config.mediaUrl||'';
   $('questionMediaFile').value='';
   showQuestionMediaPreview(config.mediaType==='image'?config.mediaUrl||'':'');
-  currentHotspot=config.hotspot&&(!config.hotspotMediaUrl||config.hotspotMediaUrl===config.mediaUrl)?config.hotspot:null;
+  currentHotspots=(!config.hotspotMediaUrl||config.hotspotMediaUrl===config.mediaUrl)?normalizeHotspots(config):[];
+  selectedHotspotIndex=currentHotspots.length?0:-1;
   hotspotImageUrl=config.mediaUrl||'';
   $('questionHotspotField').hidden=activity.id!==13;
-  renderQuestionHotspotEditor(config.mediaType==='image'?config.mediaUrl||'':'',currentHotspot);
+  renderQuestionHotspotEditor(config.mediaType==='image'?config.mediaUrl||'':'',currentHotspots);
   $('questionSecondMediaUrl').value=config.secondMediaUrl||'';
   $('questionExpectedAnswer').value=config.expectedAnswer||'';
   if(activity.id===6){renderPairs(config.pairs||[])}else{$('questionPairsField').hidden=true}
@@ -584,7 +689,7 @@ function updateDynamicEditorFields(activity,config){
     8:'מפתח תשובות: סמנו „תשובה נכונה” ליד האפשרויות הנכונות. אפשר לסמן יותר מתשובה אחת.',
     10:'אין תשובה נכונה אחת: המשתתפים שולחים תגובות, מילים או רעיונות.',
     11:'בסקר, דירוג והעדפות אין בדרך כלל תשובה נכונה. במצב „הערכת הרוב” התוצאה נקבעת לפי הצבעת הקבוצה.',
-    13:'מפתח תשובות: גררו על התמונה וסמנו מלבן סביב האזור הנכון. האזור נשמר עם השאלה.',
+    13:'מפתח תשובות: הוסיפו כמה אזורים נכונים שצריך, סמנו כל אחד בנפרד. בחרו אזור מהרשימה כדי להזיז או לשנות את גודלו, ואפשר למחוק אזור בלי למחוק את האחרים.',
     15:'מפתח תשובות: הוסיפו אפשרויות לזיהוי הצליל וסמנו ליד האפשרות הנכונה.',
     18:'מפתח למנחה: תארו בשדה „מפתח תשובות למנחה” את ההבדלים שיש לזהות. כרגע הבדיקה היא ידנית.',
     20:'אין תשובה נכונה: גלגל המזל בוחר אפשרות באקראי.',
@@ -639,8 +744,9 @@ $('saveQuestion').addEventListener('click',()=>{
     mode,
     prompt:$('questionPrompt').value.trim(),
     answers,answerImages,correct,pairs,
-    hotspot:activity.id===13?currentHotspot:null,
-    hotspotMediaUrl:activity.id===13&&currentHotspot?$('questionMediaUrl').value.trim():'',
+    hotspots:activity.id===13?currentHotspots.map(area=>({...area})):[],
+    hotspot:activity.id===13?currentHotspots[0]||null:null,
+    hotspotMediaUrl:activity.id===13&&currentHotspots.length?$('questionMediaUrl').value.trim():'',
     time:Math.max(5,Math.min(300,Number($('questionTime').value)||20)),
     points:Math.max(0,Math.min(10000,Number($('questionPoints').value)||0)),
     explanation:$('questionExplanation').value.trim(),
@@ -653,7 +759,7 @@ $('saveQuestion').addEventListener('click',()=>{
   if([1,5,8,11,15,20,21].includes(activity.id)&&answers.length<2&&!(activity.id===11&&mode==='confidence')){toast('הוסיפו לפחות שתי אפשרויות או פריטים');return}
   if([1,8,15].includes(activity.id)&&answers.length&&!correct.length){toast('סמנו לפחות תשובה נכונה אחת');return}
   if([3,22].includes(activity.id)&&!config.expectedAnswer.trim()){toast(activity.id===3?'הגדירו תשובה נכונה או תשובות חלופיות':'הגדירו מה המשתתפים אמורים לנחש');$('questionExpectedAnswer').focus();return}
-  if(activity.id===13&&!config.hotspot){toast('סמנו בתמונה את האזור הנכון לפני שמירת הפעילות');$('questionHotspotStage').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(activity.id===13&&!config.hotspots.length){toast('הוסיפו לפחות אזור נכון אחד בתמונה לפני שמירת הפעילות');$('questionHotspotStage').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(activity.id===6&&(pairs.length<2||pairs.some(pair=>!pair.left||!pair.right))){toast('השלימו לפחות שני זוגות. בכל זוג נדרשים שני פריטים.');return}
   if(activity.id===22&&answers.length<2){toast('הוסיפו לפחות שני רמזים לפי סדר החשיפה');return}
   if([8,13,15,18].includes(activity.id)&&!config.mediaUrl){toast('הוסיפו קישור למדיה כדי שהפעילות תהיה ברורה למשתתפים');$('questionMediaUrl').focus();return}
@@ -781,14 +887,14 @@ function showDemoQuestion(){
   }
   if(Number(item.activityId)===13&&mediaUrl){
     const image=mediaBox.querySelector('img');
-    if(image&&item.hotspot){
+    if(image&&normalizeHotspots(item).length){
       image.classList.add('hotspot-response-image');
       image.addEventListener('click',event=>{
         const rect=image.getBoundingClientRect();
         const x=(event.clientX-rect.left)/rect.width;
         const y=(event.clientY-rect.top)/rect.height;
-        const area=item.hotspot;
-        const hit=x>=area.x&&x<=area.x+area.width&&y>=area.y&&y<=area.y+area.height;
+        const areas=normalizeHotspots(item);
+        const hit=areas.some(area=>x>=area.x&&x<=area.x+area.width&&y>=area.y&&y<=area.y+area.height);
         $('playFeedback').textContent=hit?'נכון! סימנתם את האזור הנכון בתמונה.':'זה לא האזור שסומן כתשובה הנכונה. נסו שוב.';
         $('playFeedback').classList.toggle('correct-feedback',hit);
       });
@@ -831,8 +937,9 @@ function readEditorSlide(row){
    answerImages:optionRows.filter(item=>item.text||item.image).map(item=>item.image||''),
    correct:optionRows.filter(item=>item.correct&&(item.text||item.image)).map(item=>item.text||(item.image?'image:'+item.image:'')),
    pairs:collectPairs(),
-   hotspot:activity.id===13?currentHotspot:config.hotspot,
-   hotspotMediaUrl:activity.id===13&&currentHotspot?$('questionMediaUrl').value.trim():(config.hotspotMediaUrl||''),
+   hotspots:activity.id===13?currentHotspots.map(area=>({...area})):normalizeHotspots(config),
+   hotspot:activity.id===13?currentHotspots[0]||null:config.hotspot,
+   hotspotMediaUrl:activity.id===13&&currentHotspots.length?$('questionMediaUrl').value.trim():(config.hotspotMediaUrl||''),
    time:Math.max(5,Math.min(300,Number($('questionTime').value)||20)),
    points:Math.max(0,Math.min(10000,Number($('questionPoints').value)||0)),
    explanation:$('questionExplanation').value.trim(),
@@ -1048,7 +1155,7 @@ function mountPresentationWorkspace(){
  });
  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeParticipantPreview();if(!$('projectionOverlay').hidden)closeProjectionScreen()}});
  $('quizName').addEventListener('input',()=>{if(!$('projectionOverlay').hidden)renderProjectionScreen()});
- $('questionMediaUrl')?.addEventListener('input',()=>{if($('questionMediaType').value==='image'){const url=$('questionMediaUrl').value.trim();showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13){if(url!==hotspotImageUrl)currentHotspot=null;hotspotImageUrl=url;renderQuestionHotspotEditor(url,currentHotspot)}}renderCurrentSlidePreview()});
+ $('questionMediaUrl')?.addEventListener('input',()=>{if($('questionMediaType').value==='image'){const url=$('questionMediaUrl').value.trim();showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13){if(url!==hotspotImageUrl){currentHotspots=[];selectedHotspotIndex=-1;hotspotImageUrl=url}renderQuestionHotspotEditor(url,currentHotspots)}}renderCurrentSlidePreview()});
  $('questionMediaType')?.addEventListener('change',()=>{const url=$('questionMediaType').value==='image'?$('questionMediaUrl').value.trim():'';showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13)renderQuestionHotspotEditor(url,currentHotspot);renderCurrentSlidePreview()});
  renderCurrentSlidePreview();
 }
