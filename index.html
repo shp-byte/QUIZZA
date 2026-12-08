@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#6c63ff"><title>QUIZZA – משחקים חכם, נהנים ביחד</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208-edit-controls-projection-v2">
+<link rel="stylesheet" href="styles.css?v=20261208-cloudinary-image-upload-v1">
 </head>
 <body>
 <div class="app-shell">
@@ -71,6 +71,11 @@
             <p class="field-hint">הדביקו קישור ישיר ונגיש לתמונה, לשמע או לסרטון.</p>
             <select id="questionMediaType" class="field"><option value="image">תמונה</option><option value="audio">שמע</option><option value="video">סרטון</option></select>
             <input id="questionMediaUrl" class="field media-url-field" type="url" placeholder="https://...">
+            <label class="image-upload-control">🖼️ העלאת תמונה מהמכשיר
+              <input id="questionMediaFile" type="file" accept="image/jpeg,image/png,image/webp">
+            </label>
+            <div id="questionMediaPreview" class="uploaded-image-preview" hidden></div>
+            <small class="upload-status" id="questionMediaUploadStatus"></small>
           </div>
           <div id="questionSecondMediaField" class="answer-editor-section" hidden>
             <label class="field-label" for="questionSecondMediaUrl">קישור לתמונה השנייה</label>
@@ -112,6 +117,27 @@
   </div>
 </div>
 
+
+<div class="quizza-modal-backdrop image-settings-backdrop" id="imageUploadSettingsModal" hidden aria-hidden="true">
+  <section class="quizza-modal-card image-settings-card" role="dialog" aria-modal="true" aria-labelledby="imageSettingsTitle">
+    <header class="quizza-modal-header">
+      <div><span class="eyebrow">הגדרה חד־פעמית</span><h2 id="imageSettingsTitle">חיבור העלאת תמונות</h2></div>
+      <button type="button" class="quizza-modal-close" id="closeImageUploadSettings" aria-label="סגירה">×</button>
+    </header>
+    <p>כדי שתמונות מהמחשב יישמרו ויופיעו גם במכשירי המשתתפים, QUIZZA משתמשת בחשבון Cloudinary חינמי.</p>
+    <label class="field-label" for="cloudinaryCloudName">Cloud name</label>
+    <input id="cloudinaryCloudName" class="field" type="text" autocomplete="off" placeholder="שם סביבת Cloudinary">
+    <label class="field-label" for="cloudinaryUploadPreset">Unsigned upload preset</label>
+    <input id="cloudinaryUploadPreset" class="field" type="text" autocomplete="off" placeholder="שם ה־preset שהגדרתם">
+    <div class="image-settings-note">
+      <b>חשוב לפני השימוש</b>
+      <p>ב־Cloudinary יש ליצור Upload preset מסוג Unsigned ולהגביל את סוגי הקבצים ל־JPG, PNG ו־WebP. אין להדביק כאן API Secret או סיסמה.</p>
+      <p>התמונות יישמרו כקישורים ציבוריים. לא להעלות תמונות פרטיות או תמונות תלמידים שמזהות אותם.</p>
+    </div>
+    <div class="editor-actions"><button class="btn btn-outline" id="closeImageSettingsCancel" type="button">ביטול</button><button class="btn btn-primary" id="saveImageUploadSettings" type="button">שמירת הגדרות</button></div>
+  </section>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=20261208-edit-controls-projection-v2"></script>
+<script type="module" src="app.js?v=20261208-cloudinary-image-upload-v1"></script>
 </body></html>
