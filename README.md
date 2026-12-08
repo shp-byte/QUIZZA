@@ -58,3 +58,13 @@ Review the hosting and security configuration before deploying. Never share priv
 - יש להוסיף את הדומיין `shp-byte.github.io` אל Firebase Authentication > Settings > Authorized domains כדי לאפשר כניסה מ־GitHub Pages.
 - הקובץ `firestore.rules` מאפשר גישה רק לחידונים של בעל החשבון וסוגר את שאר הנתיבים. העלאתו ל־GitHub אינה מפרסמת אותו ב־Firebase; יש לפרסם אותו ידנית ב־Firebase Console.
 - כללי המשחק הרב־משתתפי עדיין סגורים עד שנבנה ונבדוק עבורם מודל הרשאות נפרד.
+
+
+## העלאת תמונות לשאלות ולתשובות
+- אפשר להעלות תמונת JPG, PNG או WebP מהמכשיר לשדה המדיה של השאלה, או בנפרד לכל אפשרות תשובה.
+- לפני השימוש הראשון יש להגדיר בחלונית "הגדרת תמונות" את Cloud name ואת שם ה־Unsigned Upload Preset בחשבון Cloudinary.
+- בקוד מתבצעת הקטנת תמונות עד 1400px והמרה ל־JPEG באיכות 82% לפני ההעלאה; הקובץ המקורי מוגבל ל־8MB בצד הדפדפן.
+- העלאות משתמשות ב־Cloudinary Unsigned Upload API. יש להגביל ב־Upload Preset את `allowed_formats` ל־jpg,png,webp ולהגדיר `disallow_public_id` כדי למנוע בחירה חופשית של מזהי קבצים. שם ה־preset גלוי בדפדפן, ולכן יש להתייחס אליו כמידע ציבורי.
+- התמונות נשמרות ב־Cloudinary ומקושרות לחידון באמצעות כתובות HTTPS. לכן הן אינן פרטיות לכל מי שמחזיק בקישור; אין להעלות תמונות שמזהות תלמידים או פרטים אישיים.
+- Cloudinary Free כולל מכסה חודשית של 25 credits וללא צורך בכרטיס אשראי. אין לשדרג לתוכנית בתשלום עבור הפיילוט.
+- הפיצ'ר אינו משתמש ב־Firebase Storage ואינו דורש הפעלת Blaze.
