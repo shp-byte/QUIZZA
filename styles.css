@@ -368,3 +368,19 @@
 .hotspot-area-row.selected{border-color:#766cf5;background:#f4f2ff}
 .hotspot-area-select{flex:1;min-width:0;border:0;background:transparent;text-align:right;padding:5px;font-size:11px;font-weight:800;color:var(--ink);cursor:pointer}
 .hotspot-area-remove{flex:0 0 25px;width:25px;height:25px;border:0;border-radius:7px;background:#fff0f1;color:#c6506b;font-size:17px;cursor:pointer}
+
+/* Live image hotspot interaction and live score panels */
+.hotspot-response-image{display:block;max-width:min(100%,900px);max-height:65vh;width:auto;height:auto;object-fit:contain;margin:0 auto;cursor:crosshair;touch-action:manipulation;user-select:none}
+.play-instruction{font-size:14px;color:var(--muted);text-align:center;line-height:1.6}
+.play-feedback.correct-feedback{color:#168253;font-weight:800}
+.play-feedback.incorrect-feedback{color:#bf596a;font-weight:800}
+.play-scoreboard{width:min(700px,100%);margin:18px auto;padding:18px;background:#faf9ff;border:1px solid #e9e6fa;border-radius:16px}
+.play-scoreboard[hidden]{display:none}
+.live-score-row{display:grid;grid-template-columns:34px 34px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #eceaf4}
+.live-score-row:last-child{border-bottom:0}
+.live-score-row>span:first-child{background:#efeeff;color:#645be8;border-radius:8px;width:28px;height:28px;display:grid;place-items:center;font-weight:900}
+.live-score-row strong{color:#645be8}
+.results-leaderboard{max-width:620px;margin:24px auto}
+.answer-option img{max-width:120px;max-height:90px;object-fit:contain;border-radius:8px}
+.answer-option span{display:block}
+#startDemo:disabled{opacity:.55;cursor:wait}
