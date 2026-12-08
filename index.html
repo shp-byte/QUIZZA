@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#6c63ff"><title>QUIZZA – משחקים חכם, נהנים ביחד</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208-correct-answers-hotspot-picker-v2">
+<link rel="stylesheet" href="styles.css?v=20261208-multi-hotspot-regions-v1">
 </head>
 <body>
 <div class="app-shell">
@@ -79,12 +79,17 @@
             <div id="questionHotspotField" class="answer-editor-section hotspot-editor-field" hidden>
               <label class="field-label">הגדרת האזור הנכון בתמונה</label>
               <p class="field-hint">גררי עם העכבר או האצבע מלמעלה למטה סביב האזור שנחשב לתשובה הנכונה. אפשר לגרור מחדש כדי לתקן.</p>
-              <div id="questionHotspotStage" class="hotspot-editor-stage" hidden>
-                <img id="questionHotspotImage" alt="תמונה לבחירת האזור הנכון" draggable="false">
-                <div id="questionHotspotSelection" class="hotspot-editor-selection" hidden></div>
+              <div class="hotspot-toolbar">
+                <button id="addQuestionHotspot" class="btn btn-primary hotspot-add" type="button">＋ הוספת אזור</button>
+                <small>אפשר להוסיף כמה אזורים נכונים לאותה תמונה.</small>
               </div>
+              <div id="questionHotspotStage" class="hotspot-editor-stage" hidden>
+                <img id="questionHotspotImage" alt="תמונה לבחירת האזורים הנכונים" draggable="false">
+                <div id="questionHotspotSelections" class="hotspot-editor-selections"></div>
+              </div>
+              <div id="questionHotspotList" class="hotspot-area-list"></div>
               <small id="questionHotspotStatus" class="upload-status">תחילה צרפו תמונה לשאלה.</small>
-              <button id="clearQuestionHotspot" class="btn btn-outline hotspot-clear" type="button">הסרת סימון האזור</button>
+              <button id="removeSelectedQuestionHotspot" class="btn btn-outline hotspot-clear" type="button">הסרת האזור הנבחר</button>
             </div>
           </div>
           <div id="questionSecondMediaField" class="answer-editor-section" hidden>
@@ -149,5 +154,5 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=20261208-correct-answers-hotspot-picker-v2"></script>
+<script type="module" src="app.js?v=20261208-multi-hotspot-regions-v1"></script>
 </body></html>
