@@ -336,3 +336,17 @@
  .answer-editor-row{grid-template-columns:25px minmax(90px,1fr) auto}
  .answer-image-button,.answer-image-preview-wrap,.answer-image-status{grid-column:2}
 }
+
+.modal-backdrop[hidden]{display:none!important}
+.modal-backdrop.open:not([hidden]){display:flex}
+
+/* Correct hotspot selection for image-area questions */
+.hotspot-editor-field{margin-top:12px}
+.hotspot-editor-stage{position:relative;display:inline-block;max-width:100%;border:1px solid #e2e0ed;border-radius:10px;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none;background:#f5f4fa}
+.hotspot-editor-stage[hidden]{display:none}
+.hotspot-editor-stage img{display:block;max-width:100%;max-height:390px;width:auto;height:auto;object-fit:contain;pointer-events:none;user-select:none}
+.hotspot-editor-selection{position:absolute;border:3px solid #18a66b;background:#18a66b38;box-shadow:0 0 0 9999px #17152b22;pointer-events:none;border-radius:5px}
+.hotspot-editor-selection[hidden]{display:none}
+.hotspot-clear{margin-top:8px;font-size:11px;padding:7px 10px}
+.hotspot-response-image{cursor:crosshair;outline:2px solid #857aff;outline-offset:2px}
+.correct-feedback{color:#168253;font-weight:800}
