@@ -102,6 +102,7 @@ const activityGuidesNote='ההסבר מתאר את אופן הפעילות המ�
 
 const avatars=['🦊','🐼','🐸','🦄','🐯','🐨','🐙','🦁','🐧','🐰','🐻','🐲','🤖','👽','🧙','🧚','🦋','🐬','🐢','🐵'];
 let selectedAvatar=avatars[0], selectedCategory='all', currentQuizId=null, currentRoom=null, currentQuestion=0, selectedAnswer=null, db=null, auth=null, unsubscribeRoom=null;
+let liveParticipant=false, participantRoomUnsub=null, participantResponseUnsub=null, hostResponsesUnsub=null, liveResponseProcessing=new Set(), lastParticipantQuestion=-1;
 const $=id=>document.getElementById(id);
 const toast=msg=>{const el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)};
 
@@ -792,7 +793,17 @@ $('saveQuiz').addEventListener('click',async()=>{
   $('saveStatus').textContent=cloudSaved?'נשמר בחשבון שלך':'נשמר מקומית בחשבון הזה';
   renderRecent();renderLibrary();
 });
-function launchLobby(q){currentQuizId=q.id;currentRoom={code:String(Math.floor(100000+Math.random()*900000)),quiz:q,players:[]};$('roomCodeDisplay').textContent=currentRoom.code;$('lobbyPlayers').innerHTML=currentRoom.players.map(p=>`<div class="player-chip">${p.avatar} ${escapeHtml(p.name)}</div>`).join('');showPage('lobby');if(isFirebaseConfigured)createLiveRoom(q).catch(err=>{console.error(err);toast('לא הצלחנו להתחבר ל־Firebase. בדקו את ההגדרות.')});}
+function launchLobby(q){
+ currentQuizId=q.id;liveParticipant=false;currentQuestion=0;
+ currentRoom={code:String(Math.floor(100000+Math.random()*900000)),quiz:q,players:[],phase:'question',roomReady:false};
+ $('roomCodeDisplay').textContent=currentRoom.code;$('lobbyPlayers').innerHTML='<small>פותחים חדר משחק…</small>';
+ $('startDemo').textContent='התחלת משחק חי ▶';$('startDemo').disabled=true;$('startDemo').hidden=false;$('lobbyProjectionBtn').hidden=false;
+ $('page-lobby').querySelector('h1').textContent='כולם מוכנים?';
+ $('page-lobby').querySelector('p').textContent='שתפו את קוד המשחק עם המשתתפים. המשחק יתחיל בכל המכשירים יחד.';
+ showPage('lobby');
+ if(!isFirebaseConfigured){$('lobbyPlayers').innerHTML='<small>חיבור Firebase עדיין לא הוגדר.</small>';toast('כדי להפעיל משחק חי צריך חיבור Firebase פעיל.');return}
+ createLiveRoom(q).catch(error=>{console.error(error);$('lobbyPlayers').innerHTML='<small>לא הצלחנו לפתוח את החדר.</small>';toast(firebaseErrorMessage(error))});
+}
 function initFirebaseServices(){
   if(!isFirebaseConfigured)return false;
   const firebaseApp=getApps().length?getApp():initializeApp(firebaseConfig);
@@ -856,69 +867,298 @@ $('signOutBtn').addEventListener('click',async()=>{try{await signOut(auth)}catch
 let guestSession=false;
 if(initFirebaseServices())onAuthStateChanged(auth,handleAuthState);
 else $('loginGate').classList.add('visible');
-async function createLiveRoom(q){if(!isHostUser()){toast('יש להיכנס כמשתמש מנחה לפני פתיחת חדר');return}await connectFirebase(false);const roomRef=doc(db,'rooms',currentRoom.code);await setDoc(roomRef,{code:currentRoom.code,quiz:q,hostUid:auth.currentUser.uid,status:'lobby',createdAt:serverTimestamp(),settings:q.settings});unsubscribeRoom=onSnapshot(collection(db,'rooms',currentRoom.code,'participants'),snap=>{const players=snap.docs.map(d=>({id:d.id,...d.data(),score:Number(d.data().score||0)}));currentRoom.players=players;$('lobbyPlayers').innerHTML=players.map(p=>`<div class="player-chip">${p.avatar||'🙂'} ${escapeHtml(p.name||'משתתף')}</div>`).join('')||'<small>ממתינים למשתתפים…</small>';if(!$('projectionOverlay')?.hidden)renderProjectionScreen()});toast('חדר המשחק נפתח ב־Firebase');}
-$('continueJoin').addEventListener('click',()=>{const code=$('joinCode').value.trim();if(!/^\d{6}$/.test(code)){toast('יש להזין קוד בן 6 ספרות');return}currentRoom={code};$('roomCodeDisplay').textContent=code;showPage('player');renderAvatars()});
-function renderAvatars(){$('avatarGrid').innerHTML=avatars.map(a=>`<button class="avatar-option ${a===selectedAvatar?'selected':''}" data-avatar="${a}" aria-label="דמות ${a}">${a}</button>`).join('');document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click',()=>{selectedAvatar=b.dataset.avatar;renderAvatars()}))}
-$('enterGame').addEventListener('click',async()=>{const name=$('playerName').value.trim();if(!name){toast('כתבו כינוי כדי להמשיך');return}if(isFirebaseConfigured){try{await connectFirebase(true);const roomRef=doc(db,'rooms',currentRoom.code);const room=await getDoc(roomRef);if(!room.exists()){toast('לא נמצא משחק עם הקוד הזה');return}await addDoc(collection(db,'rooms',currentRoom.code,'participants'),{name,avatar:selectedAvatar,uid:auth.currentUser.uid,score:0,joinedAt:serverTimestamp()});toast('הצטרפתם למשחק!')}catch(e){console.error(e);toast('ההצטרפות נכשלה. בדקו את החיבור וההרשאות.');return}}else toast('מצב תצוגה מקדימה: המשתתף נוסף מקומית');currentRoom.player={name,avatar:selectedAvatar};$('lobbyPlayers').innerHTML+=`<div class="player-chip">${selectedAvatar} ${escapeHtml(name)}</div>`;showPage('lobby')});
-const demoQuestions=[{name:'בחירה מרובה',emoji:'🧠',prompt:'מהי בירת ישראל?',answers:['ירושלים','תל אביב','חיפה','באר שבע']},{name:'נכון / לא נכון',emoji:'✔️',prompt:'השמש היא כוכב.',answers:['נכון','לא נכון']},{name:'גלריית תמונות חיה',emoji:'📸',prompt:'איזו תמונה מייצגת את מצב הרוח שלכם היום?',answers:['העלאת תמונה 📷']}];
-function showDemoQuestion(){
-  const q=currentRoom.quiz?.questions?.[currentQuestion];
-  const item=q?{...q,answers:q.answers||[]}:demoQuestions[currentQuestion%demoQuestions.length];
-  $('playProgress').textContent='פעילות '+(currentQuestion+1);
-  $('playEmoji').textContent=item.emoji||'🧩';
-  $('playType').textContent=item.name||'פעילות';
-  $('playQuestion').textContent=item.prompt||'';
-  const mediaBox=$('playMedia');
-  mediaBox.innerHTML='';
-  mediaBox.hidden=true;
-  const safeUrl=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}};
-  const mediaUrl=safeUrl(item.mediaUrl||'');
-  if(mediaUrl){
-    mediaBox.hidden=false;
-    if(item.mediaType==='audio'){
-      const audio=document.createElement('audio');audio.controls=true;audio.src=mediaUrl;mediaBox.append(audio);
-    }else if(item.mediaType==='video'){
-      const video=document.createElement('video');video.controls=true;video.src=mediaUrl;video.playsInline=true;mediaBox.append(video);
-    }else{
-      const image=document.createElement('img');image.src=mediaUrl;image.alt='מדיה המצורפת לשאלה';mediaBox.append(image);
-      const second=safeUrl(item.secondMediaUrl||'');
-      if(second){const secondImage=document.createElement('img');secondImage.src=second;secondImage.alt='תמונה שנייה להשוואה';mediaBox.append(secondImage)}
-    }
-  }
-  if(Number(item.activityId)===13&&mediaUrl){
-    const image=mediaBox.querySelector('img');
-    if(image&&normalizeHotspots(item).length){
-      image.classList.add('hotspot-response-image');
-      image.addEventListener('click',event=>{
-        const rect=image.getBoundingClientRect();
-        const x=(event.clientX-rect.left)/rect.width;
-        const y=(event.clientY-rect.top)/rect.height;
-        const areas=normalizeHotspots(item);
-        const hit=areas.some(area=>x>=area.x&&x<=area.x+area.width&&y>=area.y&&y<=area.y+area.height);
-        $('playFeedback').textContent=hit?'נכון! סימנתם את האזור הנכון בתמונה.':'זה לא האזור שסומן כתשובה הנכונה. נסו שוב.';
-        $('playFeedback').classList.toggle('correct-feedback',hit);
-      });
-      const hint=document.createElement('p');hint.className='play-instruction';hint.textContent='לחצו על המקום בתמונה שלדעתכם עונה על השאלה.';
-      mediaBox.append(hint);
-    }
-  }
-  const answerList=item.answers||[];
-  $('playAnswers').innerHTML=answerList.map(answer=>'<button class="answer-option" type="button">'+escapeHtml(answer)+'</button>').join('');
-  if(!answerList.length){
-    const explanation=document.createElement('p');explanation.className='play-instruction';explanation.textContent=item.explanation||'ההנחיה המלאה תוצג כאן במסך המשתתף.';
-    $('playAnswers').append(explanation);
-  }
-  $('playFeedback').textContent='מצב הדגמה – בחרו תשובה כדי להתנסות';
-  $('playAnswers').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
-    selectedAnswer=button.textContent;
-    $('playAnswers').querySelectorAll('button').forEach(other=>other.classList.toggle('chosen',other===button));
-    $('playFeedback').textContent='הבחירה נקלטה בממשק ההדגמה';
-  }));
-  $('nextActivity').textContent=currentQuestion>=((currentRoom.quiz?.questions?.length||demoQuestions.length)-1)?'לסיום המשחק ←':'הפעילות הבאה ←';
+async function createLiveRoom(q){
+ if(!isHostUser())throw new Error('נדרשת כניסת מנחה לפני פתיחת חדר');
+ await connectFirebase(false);
+ if(!auth?.currentUser||!db)throw new Error('אין חיבור Firebase פעיל');
+ const roomRef=doc(db,'rooms',currentRoom.code);
+ await setDoc(roomRef,{
+  code:currentRoom.code,hostUid:auth.currentUser.uid,status:'lobby',
+  phase:'question',currentQuestion:-1,totalQuestions:q.questions.length,
+  activeQuestion:null,publicLeaderboard:[],createdAt:serverTimestamp(),settings:q.settings||{}
+ });
+ await setDoc(doc(db,'rooms',currentRoom.code,'private','quiz'),{ownerUid:auth.currentUser.uid,quiz:q});
+ currentRoom.roomReady=true;$('startDemo').disabled=false;
+ if(unsubscribeRoom)unsubscribeRoom();
+ unsubscribeRoom=onSnapshot(collection(db,'rooms',currentRoom.code,'participants'),async snapshot=>{
+  currentRoom.players=snapshot.docs.map(d=>({uid:d.id,...d.data(),score:Number(d.data().score||0)}));
+  $('lobbyPlayers').innerHTML=currentRoom.players.map(p=>'<div class="player-chip">'+(p.avatar||'🙂')+' '+escapeHtml(p.name||'משתתף')+'</div>').join('')||'<small>ממתינים למשתתפים…</small>';
+  try{await publishRoomLeaderboard()}catch(error){console.warn('לוח המובילים עדיין לא עודכן',error)}
+  if(!$('projectionOverlay')?.hidden)renderProjectionScreen();
+ });
+ if(hostResponsesUnsub)hostResponsesUnsub();
+ hostResponsesUnsub=onSnapshot(collection(db,'rooms',currentRoom.code,'responses'),snapshot=>{
+  snapshot.docChanges().forEach(change=>{
+   if(change.type==='added'||change.type==='modified')handleLiveResponse(change.doc);
+  });
+ });
+ toast('חדר משחק חי נפתח. שתפי את הקוד עם המשתתפים.');
 }
-$('startDemo').addEventListener('click',()=>{currentQuestion=0;showPage('play');showDemoQuestion()});$('nextActivity').addEventListener('click',()=>{currentQuestion++;const total=currentRoom.quiz?.questions?.length||demoQuestions.length;if(currentQuestion>=total){showPage('results')}else showDemoQuestion()});
+$('continueJoin').addEventListener('click',()=>{
+ const code=$('joinCode').value.trim();
+ if(!/^\d{6}$/.test(code)){toast('יש להזין קוד בן 6 ספרות');return}
+ currentRoom={code:code};$('roomCodeDisplay').textContent=code;showPage('player');renderAvatars();
+});
+function renderAvatars(){
+ $('avatarGrid').innerHTML=avatars.map(a=>'<button class="avatar-option '+(a===selectedAvatar?'selected':'')+'" data-avatar="'+a+'" aria-label="דמות '+a+'">'+a+'</button>').join('');
+ document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click',()=>{selectedAvatar=b.dataset.avatar;renderAvatars()}));
+}
+$('enterGame').addEventListener('click',async()=>{
+ const name=$('playerName').value.trim();
+ if(!name){toast('כתבו כינוי כדי להמשיך');return}
+ if(!isFirebaseConfigured){toast('משחק חי דורש חיבור Firebase');return}
+ try{
+  await connectFirebase(true);
+  if(!auth.currentUser)throw new Error('לא הצלחנו להתחבר כמשתתף');
+  const uid=auth.currentUser.uid,roomCode=currentRoom.code;
+  const roomRef=doc(db,'rooms',roomCode);
+  const roomSnap=await getDoc(roomRef);
+  if(!roomSnap.exists()){toast('לא נמצא משחק עם הקוד הזה');return}
+  const roomData=roomSnap.data();
+  if(roomData.status!=='lobby'){toast('המשחק כבר התחיל. כרגע אי אפשר להצטרף באמצע.');return}
+  await setDoc(doc(db,'rooms',roomCode,'participants',uid),{
+   uid:uid,name:name,avatar:selectedAvatar,score:0,joinedAt:serverTimestamp()
+  });
+  liveParticipant=true;lastParticipantQuestion=-1;
+  currentRoom={code:roomCode,player:{uid:uid,name:name,avatar:selectedAvatar},hostUid:roomData.hostUid,players:[],publicLeaderboard:[]};
+  $('page-lobby').querySelector('h1').textContent='ממתינים למנחה';
+  $('page-lobby').querySelector('p').textContent='הצטרפתם לחדר. המשחק יתחיל אוטומטית כשהמנחה יפעיל אותו.';
+  $('startDemo').hidden=true;$('lobbyProjectionBtn').hidden=true;
+  $('lobbyPlayers').innerHTML='<small>הצטרפתם בהצלחה. ממתינים לתחילת המשחק…</small>';
+  showPage('lobby');subscribeParticipantToRoom(roomCode,uid);
+  toast('הצטרפתם לחדר המשחק!');
+ }catch(error){console.error(error);toast(firebaseErrorMessage(error))}
+});
 
-
+function publicQuestionForRoom(question){
+ const {correct,expectedAnswer,hotspots,hotspot,hotspotMediaUrl,points,explanation,solution,answerKey,...publicQuestion}=question||{};
+ return publicQuestion;
+}
+function firebaseErrorMessage(error){
+ const code=error?.code||'';
+ if(code==='permission-denied')return 'Firebase חסם את הפעולה. צריך לפרסם את כללי Firestore המעודכנים.';
+ if(code==='unavailable')return 'Firebase אינו זמין כרגע. בדקו את החיבור לאינטרנט.';
+ if(code==='auth/unauthorized-domain')return 'צריך להוסיף את כתובת האתר לדומיינים המורשים ב־Firebase Authentication.';
+ return error?.message||'הפעולה לא הושלמה. בדקו את חיבור Firebase ואת כללי האבטחה.';
+}
+function liveResponseRef(questionIndex,uid){
+ return doc(db,'rooms',currentRoom.code,'responses','q'+questionIndex+'_'+uid);
+}
+function renderPlayQuestion(item,{participant=false}={}){
+ $('playProgress').textContent='פעילות '+(currentQuestion+1);
+ $('playEmoji').textContent=item.emoji||'🧩';
+ $('playType').textContent=item.name||'פעילות';
+ $('playQuestion').textContent=item.prompt||'';
+ const mediaBox=$('playMedia');mediaBox.replaceChildren();mediaBox.hidden=true;
+ const safeUrl=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}};
+ const mediaUrl=safeUrl(item.mediaUrl||'');
+ if(mediaUrl){
+  mediaBox.hidden=false;
+  if(item.mediaType==='audio'){const audio=document.createElement('audio');audio.controls=true;audio.src=mediaUrl;mediaBox.append(audio)}
+  else if(item.mediaType==='video'){const video=document.createElement('video');video.controls=true;video.src=mediaUrl;video.playsInline=true;mediaBox.append(video)}
+  else{
+   const image=document.createElement('img');image.src=mediaUrl;image.alt='תמונה המצורפת לשאלה';mediaBox.append(image);
+   const second=safeUrl(item.secondMediaUrl||'');
+   if(second){const secondImage=document.createElement('img');secondImage.src=second;secondImage.alt='תמונה שנייה להשוואה';mediaBox.append(secondImage)}
+  }
+ }
+ const isHotspot=Number(item.activityId)===13;
+ const answerList=$('playAnswers');answerList.replaceChildren();answerList.hidden=false;
+ const feedback=$('playFeedback');feedback.classList.remove('correct-feedback','incorrect-feedback');
+ if(isHotspot){
+  const instruction=document.createElement('p');instruction.className='play-instruction';
+  instruction.textContent=participant?'לחצו על כל האזורים בתמונה שלדעתכם עונים על השאלה.':'המשתתפים לוחצים ישירות על התמונה. הבדיקה מתבצעת אצל המנחה.';
+  answerList.append(instruction);
+  if(participant&&mediaUrl){
+   const image=mediaBox.querySelector('img');
+   if(image){
+    image.classList.add('hotspot-response-image');
+    image.addEventListener('click',event=>{
+     const rect=image.getBoundingClientRect();
+     const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+     const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+     sendLiveAnswer({type:'hotspot',x:x,y:y}).catch(error=>{console.error(error);feedback.textContent=firebaseErrorMessage(error)});
+    });
+   }
+  }
+  feedback.textContent=participant?'לחצו על התמונה כדי לסמן אזור.':'ממתינים לתשובות המשתתפים…';
+ }else{
+  (item.answers||[]).forEach((answer,index)=>{
+   const imageUrl=item.answerImages?.[index]||'';
+   if(!answer&&!imageUrl)return;
+   const button=document.createElement('button');button.type='button';button.className='answer-option';
+   if(answer){const label=document.createElement('span');label.textContent=answer;button.append(label)}
+   if(imageUrl){const image=document.createElement('img');image.src=imageUrl;image.alt='תשובה '+(index+1);button.append(image)}
+   if(participant)button.addEventListener('click',()=>{
+    answerList.querySelectorAll('button').forEach(other=>other.classList.toggle('chosen',other===button));
+    sendLiveAnswer({type:'choice',value:answer||('image:'+imageUrl)}).catch(error=>{console.error(error);feedback.textContent=firebaseErrorMessage(error)});
+   });
+   else button.disabled=true;
+   answerList.append(button);
+  });
+  if(!answerList.children.length){
+   const instruction=document.createElement('p');instruction.className='play-instruction';instruction.textContent=item.playerAction||'פעלו לפי ההנחיה והמתינו למשוב מהמנחה.';
+   answerList.append(instruction);
+  }
+  feedback.textContent=participant?'בחרו תשובה כדי לשלוח אותה.':'החידון מוצג למנחה. המשתתפים עונים מהמכשירים שלהם.';
+ }
+ $('nextActivity').hidden=participant;
+ $('nextActivity').textContent=currentRoom?.phase==='scores'?'הפעילות הבאה ←':'סיום פעילות והצגת דירוג ←';
+}
+function showDemoQuestion(){
+ const question=currentRoom?.quiz?.questions?.[currentQuestion];
+ if(!question){toast('לא נמצאה פעילות בחידון');return}
+ renderPlayQuestion(question,{participant:false});
+}
+async function sendLiveAnswer(answer){
+ if(!liveParticipant||!auth?.currentUser||!currentRoom?.code)throw new Error('הצטרפות לחדר נדרשת לפני שליחת תשובה');
+ const uid=auth.currentUser.uid,index=currentQuestion,ref=liveResponseRef(index,uid);
+ const previous=await getDoc(ref),attempt=(Number(previous.data()?.attempt)||0)+1;
+ const payload={uid:uid,questionIndex:index,type:answer.type,attempt:attempt,submittedAt:serverTimestamp()};
+ if(answer.type==='hotspot'){payload.x=answer.x;payload.y=answer.y}else payload.value=answer.value;
+ if(previous.exists())await updateDoc(ref,payload);else await setDoc(ref,payload);
+ $('playFeedback').textContent='התשובה נשלחה לבדיקה…';
+}
+function subscribeParticipantResponse(questionIndex,uid){
+ if(participantResponseUnsub)participantResponseUnsub();
+ participantResponseUnsub=onSnapshot(liveResponseRef(questionIndex,uid),snap=>{
+  if(!snap.exists())return;
+  const data=snap.data();if(!data.feedback)return;
+  $('playFeedback').textContent=data.feedback;
+  $('playFeedback').classList.toggle('correct-feedback',!!data.correct);
+  $('playFeedback').classList.toggle('incorrect-feedback',data.correct===false);
+ });
+}
+function showParticipantLobby(){
+ $('startDemo').hidden=true;$('lobbyProjectionBtn').hidden=true;
+ $('page-lobby').querySelector('h1').textContent='ממתינים למנחה';
+ $('page-lobby').querySelector('p').textContent='הצטרפתם לחדר. המשחק יתחיל אוטומטית כשהמנחה יפעיל אותו.';
+ showPage('lobby');
+}
+function subscribeParticipantToRoom(roomCode,uid){
+ if(participantRoomUnsub)participantRoomUnsub();
+ if(participantResponseUnsub)participantResponseUnsub();
+ participantRoomUnsub=onSnapshot(doc(db,'rooms',roomCode),snap=>{
+  if(!snap.exists()){toast('חדר המשחק נסגר');showPage('join');return}
+  const data=snap.data();
+  currentRoom={...currentRoom,code:roomCode,hostUid:data.hostUid,publicLeaderboard:data.publicLeaderboard||[],status:data.status,phase:data.phase,currentQuestion:data.currentQuestion};
+  if(data.status==='complete'){
+   liveParticipant=false;renderLiveResults(data.publicLeaderboard||[]);showPage('results');return;
+  }
+  if(data.status==='live'&&data.activeQuestion){
+   currentQuestion=Number(data.currentQuestion)||0;
+   if(data.phase==='scores'){
+    renderLiveScoreboard(data.publicLeaderboard||[]);
+    $('playMedia').hidden=true;$('playAnswers').hidden=true;$('playQuestion').textContent='סיימנו את הפעילות!';
+    $('playType').textContent='דירוג ביניים';$('nextActivity').hidden=true;$('playScoreboard').hidden=false;showPage('play');return;
+   }
+   $('playScoreboard').hidden=true;$('playAnswers').hidden=false;$('nextActivity').hidden=true;
+   if(lastParticipantQuestion!==currentQuestion){
+    lastParticipantQuestion=currentQuestion;subscribeParticipantResponse(currentQuestion,uid);
+    renderPlayQuestion(data.activeQuestion,{participant:true});showPage('play');
+   }
+  }else if(data.status==='lobby'){
+   $('playScoreboard').hidden=true;showParticipantLobby();
+  }
+ },error=>{console.error(error);toast(firebaseErrorMessage(error))});
+}
+function renderLiveScoreboard(players=[]){
+ const list=$('playScoreboard');if(!list)return;
+ list.replaceChildren();
+ const title=document.createElement('h2');title.textContent='🏆 טבלת מובילים';list.append(title);
+ if(!players.length){const empty=document.createElement('p');empty.textContent='עדיין אין ניקוד להצגה.';list.append(empty);return}
+ players.slice().sort((a,b)=>(b.score||0)-(a.score||0)).forEach((player,index)=>{
+  const row=document.createElement('div');row.className='live-score-row';
+  const rank=document.createElement('span');rank.textContent=String(index+1);
+  const avatar=document.createElement('span');avatar.textContent=player.avatar||'🙂';
+  const name=document.createElement('b');name.textContent=player.name||'משתתף';
+  const score=document.createElement('strong');score.textContent=(Number(player.score)||0)+' נק׳';
+  row.append(rank,avatar,name,score);list.append(row);
+ });
+}
+function renderLiveResults(players=[]){
+ renderLiveScoreboard(players);
+ const target=$('resultsLeaderboard');
+ if(target)target.replaceChildren(...[...$('playScoreboard').children].map(node=>node.cloneNode(true)));
+}
+async function publishRoomLeaderboard(){
+ if(!currentRoom?.code||!isHostUser())return;
+ const snapshot=await getDocs(collection(db,'rooms',currentRoom.code,'participants'));
+ const players=snapshot.docs.map(item=>({uid:item.id,...item.data(),score:Number(item.data().score||0)})).sort((a,b)=>b.score-a.score);
+ currentRoom.players=players;
+ await updateDoc(doc(db,'rooms',currentRoom.code),{publicLeaderboard:players.slice(0,30).map(({uid,name,avatar,score})=>({uid:uid,name:name,avatar:avatar,score:score}))});
+}
+async function handleLiveResponse(snapshot){
+ const data=snapshot.data(),room=currentRoom;
+ if(!data||!room?.quiz||Number(data.evaluatedAttempt||0)>=Number(data.attempt||0))return;
+ const lock=snapshot.id+':'+data.attempt;if(liveResponseProcessing.has(lock))return;liveResponseProcessing.add(lock);
+ try{
+  const question=room.quiz.questions?.[Number(data.questionIndex)];
+  if(!question||Number(data.questionIndex)!==currentQuestion)return;
+  const participantRef=doc(db,'rooms',room.code,'participants',data.uid);
+  const participantSnap=await getDoc(participantRef);if(!participantSnap.exists())return;
+  const player=participantSnap.data();let correct=false,feedback='התשובה נקלטה.',award=0;
+  let foundAreaIndexes=Array.isArray(data.foundAreaIndexes)?data.foundAreaIndexes:[];
+  let pointsAwarded=Number(data.pointsAwarded)||0;
+  if(Number(question.activityId)===13){
+   const areas=normalizeHotspots(question);
+   const hit=areas.findIndex(area=>data.x>=area.x&&data.x<=area.x+area.width&&data.y>=area.y&&data.y<=area.y+area.height);
+   if(hit>=0&&!foundAreaIndexes.includes(hit)){
+    foundAreaIndexes=[...foundAreaIndexes,hit];correct=true;
+    const totalPoints=Number(question.points)||100;
+    award=foundAreaIndexes.length===areas.length?Math.max(0,totalPoints-pointsAwarded):Math.floor(totalPoints/Math.max(1,areas.length));
+    pointsAwarded+=award;
+    feedback=foundAreaIndexes.length===areas.length?'כל הכבוד! מצאתם את כל '+areas.length+' האזורים הנכונים! 🎉':'נכון! מצאתם אזור '+foundAreaIndexes.length+' מתוך '+areas.length+'. המשיכו לחפש! ✨';
+   }else if(hit>=0)feedback='כבר מצאתם את האזור הזה. חפשו אזור נכון נוסף.';
+   else feedback='לא כאן. נסו אזור אחר בתמונה.';
+  }else if(data.type==='choice'){
+   correct=(question.correct||[]).includes(data.value);
+   if(correct&&!data.scoreAwarded){award=Number(question.points)||100;feedback='נכון מאוד! 🎉'}
+   else if(correct)feedback='התשובה נכונה, הניקוד כבר התקבל.';
+   else feedback='לא הפעם. אפשר להמשיך לפעילות הבאה.';
+  }
+  if(award>0)await updateDoc(participantRef,{score:(Number(player.score)||0)+award});
+  await updateDoc(doc(db,'rooms',room.code,'responses',snapshot.id),{
+   evaluatedAttempt:data.attempt,correct:correct,feedback:feedback,
+   foundAreaIndexes:foundAreaIndexes,pointsAwarded:pointsAwarded,
+   scoreAwarded:!!(data.scoreAwarded||award>0),evaluatedAt:serverTimestamp()
+  });
+ }catch(error){console.error('שגיאה בבדיקת תשובת משתתף',error)}
+ finally{liveResponseProcessing.delete(lock)}
+}
+async function startLiveGame(){
+ if(!isHostUser()||!db||!currentRoom?.roomReady){toast('חדר המשחק עדיין לא מוכן. בדקי את חיבור Firebase ואת כללי האבטחה.');return}
+ if(!currentRoom.quiz?.questions?.length){toast('בחידון אין פעילויות');return}
+ try{
+  currentQuestion=0;currentRoom.phase='question';
+  await updateDoc(doc(db,'rooms',currentRoom.code),{
+   status:'live',phase:'question',currentQuestion:0,activeQuestion:publicQuestionForRoom(currentRoom.quiz.questions[0]),startedAt:serverTimestamp()
+  });
+  showPage('play');showDemoQuestion();
+ }catch(error){console.error(error);toast(firebaseErrorMessage(error))}
+}
+async function advanceLiveGame(){
+ if(!isHostUser()||!currentRoom?.roomReady)return;
+ try{
+  if(currentRoom.phase!=='scores'){
+   currentRoom.phase='scores';
+   await updateDoc(doc(db,'rooms',currentRoom.code),{phase:'scores'});
+   renderLiveScoreboard(currentRoom.players||[]);$('nextActivity').textContent='הפעילות הבאה ←';return;
+  }
+  const next=currentQuestion+1;
+  if(next>=currentRoom.quiz.questions.length){
+   await updateDoc(doc(db,'rooms',currentRoom.code),{status:'complete',phase:'complete',completedAt:serverTimestamp()});
+   renderLiveResults(currentRoom.players||[]);showPage('results');return;
+  }
+  currentQuestion=next;currentRoom.phase='question';
+  await updateDoc(doc(db,'rooms',currentRoom.code),{
+   phase:'question',currentQuestion:next,activeQuestion:publicQuestionForRoom(currentRoom.quiz.questions[next])
+  });
+  showDemoQuestion();
+ }catch(error){console.error(error);toast(firebaseErrorMessage(error))}
+}
+$('startDemo').addEventListener('click',startLiveGame);
+$('nextActivity').addEventListener('click',advanceLiveGame);
 let projectionIndex=0;
 let projectionPhase='slide';
 let projectionSource='editor';
