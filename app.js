@@ -1156,7 +1156,7 @@ function mountPresentationWorkspace(){
  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeParticipantPreview();if(!$('projectionOverlay').hidden)closeProjectionScreen()}});
  $('quizName').addEventListener('input',()=>{if(!$('projectionOverlay').hidden)renderProjectionScreen()});
  $('questionMediaUrl')?.addEventListener('input',()=>{if($('questionMediaType').value==='image'){const url=$('questionMediaUrl').value.trim();showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13){if(url!==hotspotImageUrl){currentHotspots=[];selectedHotspotIndex=-1;hotspotImageUrl=url}renderQuestionHotspotEditor(url,currentHotspots)}}renderCurrentSlidePreview()});
- $('questionMediaType')?.addEventListener('change',()=>{const url=$('questionMediaType').value==='image'?$('questionMediaUrl').value.trim():'';showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13)renderQuestionHotspotEditor(url,currentHotspot);renderCurrentSlidePreview()});
+ $('questionMediaType')?.addEventListener('change',()=>{const url=$('questionMediaType').value==='image'?$('questionMediaUrl').value.trim():'';showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13){if(url!==hotspotImageUrl){currentHotspots=[];selectedHotspotIndex=-1;hotspotImageUrl=url}renderQuestionHotspotEditor(url,currentHotspots)}renderCurrentSlidePreview()});
  renderCurrentSlidePreview();
 }
 function renderCurrentSlidePreview(){
