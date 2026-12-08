@@ -309,3 +309,30 @@
  .projection-overlay{padding:12px}.projection-player{grid-template-columns:28px 28px minmax(0,1fr);gap:7px}
  .projection-score{grid-column:3}.projection-footer button{padding:10px;font-size:10px}
 }
+/* Image upload controls */
+.image-upload-control,.answer-image-button{display:inline-flex;align-items:center;gap:7px;border:1px dashed #aaa6d7;background:#f7f6ff;color:#625ae5;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer;width:max-content;max-width:100%}
+.image-upload-control input,.answer-image-button input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.uploaded-image-preview{margin-top:9px;padding:7px;border:1px solid #eceaf5;border-radius:10px;width:max-content;max-width:100%;background:#fafaff}
+.uploaded-image-preview[hidden]{display:none}
+.uploaded-image-preview img{display:block;max-width:240px;max-height:150px;object-fit:contain;border-radius:7px}
+.upload-status,.answer-image-status{font-size:10px;color:#7c7893}
+.answer-editor-row{grid-template-columns:28px minmax(120px,1fr) auto auto}
+.answer-image-preview-wrap{position:relative;display:inline-flex;align-items:center;gap:5px;grid-column:2}
+.answer-image-preview-wrap[hidden]{display:none}
+.answer-image-preview{width:62px;height:48px;object-fit:cover;border-radius:7px;border:1px solid #e7e5f0}
+.answer-image-remove{border:0;border-radius:50%;width:21px;height:21px;background:#fff0f1;color:#c6506b;font-weight:900;cursor:pointer}
+.answer-image-status{grid-column:2}
+.slide-view-choice{flex-wrap:wrap}
+.slide-view-answer-image{display:block;max-width:100%;max-height:120px;object-fit:contain;border-radius:8px;margin-inline-start:auto}
+.projection-slide-content .slide-view-answer-image{max-height:160px}
+.participant-preview-body .slide-view-answer-image{max-height:105px}
+.image-settings-card{width:min(520px,100%)}
+.image-settings-card>p{font-size:12px;line-height:1.65;color:var(--muted)}
+.image-settings-card .field-label{display:block;margin:12px 0 6px}
+.image-settings-note{margin-top:15px;background:#fff8e8;border:1px solid #f1e4c7;border-radius:10px;padding:12px}
+.image-settings-note b{font-size:12px;color:#927332}
+.image-settings-note p{font-size:10px;line-height:1.65;color:#756d7f;margin:6px 0 0}
+@media(max-width:620px){
+ .answer-editor-row{grid-template-columns:25px minmax(90px,1fr) auto}
+ .answer-image-button,.answer-image-preview-wrap,.answer-image-status{grid-column:2}
+}
