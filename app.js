@@ -384,6 +384,7 @@ document.querySelectorAll('[data-cat]').forEach(button=>button.addEventListener(
 let editingRow=null, selectedSlideRow=null;
 let currentHotspot=null;
 let hotspotDragStart=null;
+let hotspotImageUrl='';
 function questionDefaults(activity){
   const defaults={
     1:{mode:'standard',answers:['','','',''],correct:[]},3:{mode:'text',answers:[],correct:[]},
@@ -515,7 +516,7 @@ $('questionMediaFile').addEventListener('change',async event=>{
     const url=await uploadQuizImage(file);
     if(!url){status.textContent='';return}
     $('questionMediaType').value='image';$('questionMediaUrl').value=url;showQuestionMediaPreview(url);
-    if(Number(editingRow?.dataset.activity)===13){currentHotspot=null;renderQuestionHotspotEditor(url,null)}
+    if(Number(editingRow?.dataset.activity)===13){currentHotspot=null;hotspotImageUrl=url;renderQuestionHotspotEditor(url,null)}
     status.textContent='התמונה צורפה לשאלה';renderCurrentSlidePreview();toast('התמונה צורפה לשאלה');
   }catch(error){console.error(error);status.textContent='ההעלאה נכשלה';toast(error.message||'לא ניתן להעלות את התמונה')}
   finally{event.target.disabled=false;event.target.value=''}
@@ -559,9 +560,10 @@ function updateDynamicEditorFields(activity,config){
   $('questionMediaUrl').value=config.mediaUrl||'';
   $('questionMediaFile').value='';
   showQuestionMediaPreview(config.mediaType==='image'?config.mediaUrl||'':'');
-  currentHotspot=config.hotspot||null;
+  currentHotspot=config.hotspot&&(!config.hotspotMediaUrl||config.hotspotMediaUrl===config.mediaUrl)?config.hotspot:null;
+  hotspotImageUrl=config.mediaUrl||'';
   $('questionHotspotField').hidden=activity.id!==13;
-  renderQuestionHotspotEditor(config.mediaType==='image'?config.mediaUrl||'':'',config.hotspot||null);
+  renderQuestionHotspotEditor(config.mediaType==='image'?config.mediaUrl||'':'',currentHotspot);
   $('questionSecondMediaUrl').value=config.secondMediaUrl||'';
   $('questionExpectedAnswer').value=config.expectedAnswer||'';
   if(activity.id===6){renderPairs(config.pairs||[])}else{$('questionPairsField').hidden=true}
@@ -569,15 +571,28 @@ function updateDynamicEditorFields(activity,config){
   const label=activity.answerType==='clues'?'רמז':activity.id===5?'פריט':activity.id===20?'פלח בגלגל':activity.id===21?'קטגוריה':'אפשרות';
   $('addAnswerOption').textContent='+ הוספת '+label;
   if(activity.id===22)$('questionOptionsHint').textContent='כל רמז ייחשף בנפרד. כתבו אותם לפי הסדר שבו תרצו לחשוף אותם.';
-  if(activity.id===5)$('questionOptionsHint').textContent='הסדר שבו הפריטים מופיעים כאן הוא הפתרון הנכון. המשתתפים יקבלו אותם בערבוב ויידרשו לשחזר את הסדר.';
   if([1,8,15].includes(activity.id))$('questionOptionsHint').textContent='סמנו בתיבה ליד כל תשובה את האפשרויות הנכונות. אפשר לסמן יותר מאחת.';
   if(activity.id===5)$('questionOptionsHint').textContent='הסדר שבו הפריטים מופיעים כאן הוא התשובה הנכונה. המשתתפים יקבלו אותם בערבוב.';
   if(activity.id===6)$('questionPairsField').querySelector('.field-hint').textContent='כל שורה מגדירה זוג נכון. המשתתפים יצטרכו להתאים בין שני הפריטים בכל שורה.';
   if(activity.id===11)$('questionOptionsHint').textContent=mode?.help||'הוסיפו אפשרויות להצבעה. בסקר רגיל אין תשובה נכונה.';
-  if(activity.id===10)$('questionGuideNote').textContent='לפעילות זו אין תשובה נכונה אחת; מציגים את התגובות שהמשתתפים שולחים.';
-  if(activity.id===20)$('questionGuideNote').textContent='בגלגל המזל אין תשובה נכונה. כל הפריטים הם אפשרויות לבחירה אקראית.';
-  if(activity.id===28)$('questionGuideNote').textContent='זו משימת יצירה. התוצר נבחן על ידי המנחה ולא באמצעות תשובה נכונה אוטומטית.';
   refreshActivityGuide(activity,config);
+  const answerKeyGuides={
+    1:'מפתח תשובות: סמנו „תשובה נכונה” ליד כל אפשרות נכונה. אפשר לסמן יותר מתשובה אחת.',
+    3:'מפתח תשובות: כתבו בשדה „תשובה נכונה / תשובות חלופיות”. בשלב זה זהו מפתח למנחה; בדיקת תשובות אוטומטית עדיין לא מחוברת.',
+    5:'מפתח תשובות: הסדר שבו הפריטים מופיעים ברשימה הוא הסדר הנכון. סדרו אותם כאן לפני שמירת הפעילות.',
+    6:'מפתח תשובות: כל שורה ברשימת הזוגות היא התאמה נכונה. השלימו את שני הצדדים בכל שורה.',
+    8:'מפתח תשובות: סמנו „תשובה נכונה” ליד האפשרויות הנכונות. אפשר לסמן יותר מתשובה אחת.',
+    10:'אין תשובה נכונה אחת: המשתתפים שולחים תגובות, מילים או רעיונות.',
+    11:'בסקר, דירוג והעדפות אין בדרך כלל תשובה נכונה. במצב „הערכת הרוב” התוצאה נקבעת לפי הצבעת הקבוצה.',
+    13:'מפתח תשובות: גררו על התמונה וסמנו מלבן סביב האזור הנכון. האזור נשמר עם השאלה.',
+    15:'מפתח תשובות: הוסיפו אפשרויות לזיהוי הצליל וסמנו ליד האפשרות הנכונה.',
+    18:'מפתח למנחה: תארו בשדה „מפתח תשובות למנחה” את ההבדלים שיש לזהות. כרגע הבדיקה היא ידנית.',
+    20:'אין תשובה נכונה: גלגל המזל בוחר אפשרות באקראי.',
+    21:'כרגע ניתן להגדיר שמות קטגוריות בלבד. עריכת שאלה ותשובה נפרדות בכל משבצת עדיין אינה זמינה.',
+    22:'מפתח תשובות: כתבו את הפתרון בשדה „מה המשתתפים אמורים לנחש?” וסדרו את הרמזים לפי סדר החשיפה.',
+    28:'אין תשובה אוטומטית: זו משימה פתוחה, והמנחה בוחן את התוצרים לפי שיקול דעתו.'
+  };
+  $('questionGuideNote').textContent=answerKeyGuides[activity.id]||activityGuidesNote;
 }
 function openQuestionEditor(row){
   editingRow=row;
@@ -625,6 +640,7 @@ $('saveQuestion').addEventListener('click',()=>{
     prompt:$('questionPrompt').value.trim(),
     answers,answerImages,correct,pairs,
     hotspot:activity.id===13?currentHotspot:null,
+    hotspotMediaUrl:activity.id===13&&currentHotspot?$('questionMediaUrl').value.trim():'',
     time:Math.max(5,Math.min(300,Number($('questionTime').value)||20)),
     points:Math.max(0,Math.min(10000,Number($('questionPoints').value)||0)),
     explanation:$('questionExplanation').value.trim(),
@@ -816,6 +832,7 @@ function readEditorSlide(row){
    correct:optionRows.filter(item=>item.correct&&(item.text||item.image)).map(item=>item.text||(item.image?'image:'+item.image:'')),
    pairs:collectPairs(),
    hotspot:activity.id===13?currentHotspot:config.hotspot,
+   hotspotMediaUrl:activity.id===13&&currentHotspot?$('questionMediaUrl').value.trim():(config.hotspotMediaUrl||''),
    time:Math.max(5,Math.min(300,Number($('questionTime').value)||20)),
    points:Math.max(0,Math.min(10000,Number($('questionPoints').value)||0)),
    explanation:$('questionExplanation').value.trim(),
@@ -1031,7 +1048,7 @@ function mountPresentationWorkspace(){
  });
  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeParticipantPreview();if(!$('projectionOverlay').hidden)closeProjectionScreen()}});
  $('quizName').addEventListener('input',()=>{if(!$('projectionOverlay').hidden)renderProjectionScreen()});
- $('questionMediaUrl')?.addEventListener('input',()=>{if($('questionMediaType').value==='image'){const url=$('questionMediaUrl').value.trim();showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13)renderQuestionHotspotEditor(url,currentHotspot)}renderCurrentSlidePreview()});
+ $('questionMediaUrl')?.addEventListener('input',()=>{if($('questionMediaType').value==='image'){const url=$('questionMediaUrl').value.trim();showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13){if(url!==hotspotImageUrl)currentHotspot=null;hotspotImageUrl=url;renderQuestionHotspotEditor(url,currentHotspot)}}renderCurrentSlidePreview()});
  $('questionMediaType')?.addEventListener('change',()=>{const url=$('questionMediaType').value==='image'?$('questionMediaUrl').value.trim():'';showQuestionMediaPreview(url);if(Number(editingRow?.dataset.activity)===13)renderQuestionHotspotEditor(url,currentHotspot);renderCurrentSlidePreview()});
  renderCurrentSlidePreview();
 }
