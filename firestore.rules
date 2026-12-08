@@ -47,6 +47,10 @@ service cloud.firestore {
           && request.auth.uid == participantId
           && roomDoc(roomId).status == 'lobby'
           && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 18
+          && request.resource.data.avatar is string
           && request.resource.data.score == 0
           && request.resource.data.keys().hasOnly(['uid','name','avatar','score','joinedAt']);
         allow get: if isRoomHost(roomId)
@@ -60,21 +64,43 @@ service cloud.firestore {
 
       match /responses/{responseId} {
         allow create: if isRoomParticipant(roomId)
+          && roomDoc(roomId).status == 'live'
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.questionIndex is int
+          && request.resource.data.questionIndex == roomDoc(roomId).currentQuestion
           && request.resource.data.attempt == 1
           && request.resource.data.keys().hasOnly([
             'uid','questionIndex','type','attempt','submittedAt','x','y','value'
-          ]);
+          ])
+          && ((request.resource.data.type == 'hotspot'
+              && request.resource.data.x is number
+              && request.resource.data.y is number
+              && request.resource.data.x >= 0 && request.resource.data.x <= 1
+              && request.resource.data.y >= 0 && request.resource.data.y <= 1)
+            || (request.resource.data.type == 'choice'
+              && request.resource.data.value is string
+              && request.resource.data.value.size() <= 300));
         allow get: if isRoomHost(roomId)
           || (signedIn() && resource.data.uid == request.auth.uid);
         allow list: if isRoomHost(roomId);
         allow update: if isRoomHost(roomId)
           || (isRoomParticipant(roomId)
+            && roomDoc(roomId).status == 'live'
             && resource.data.uid == request.auth.uid
+            && resource.data.questionIndex == roomDoc(roomId).currentQuestion
+            && request.resource.data.questionIndex == roomDoc(roomId).currentQuestion
+            && request.resource.data.attempt is int
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'type','attempt','submittedAt','x','y','value'
-            ]));
+            ])
+            && ((request.resource.data.type == 'hotspot'
+                && request.resource.data.x is number
+                && request.resource.data.y is number
+                && request.resource.data.x >= 0 && request.resource.data.x <= 1
+                && request.resource.data.y >= 0 && request.resource.data.y <= 1)
+              || (request.resource.data.type == 'choice'
+                && request.resource.data.value is string
+                && request.resource.data.value.size() <= 300)));
         allow delete: if isRoomHost(roomId);
       }
     }
