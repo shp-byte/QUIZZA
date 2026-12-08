@@ -1006,7 +1006,7 @@ function renderPlayQuestion(item,{participant=false}={}){
  $('nextActivity').hidden=participant;
  $('nextActivity').textContent=currentRoom?.phase==='scores'?'הפעילות הבאה ←':'סיום פעילות והצגת דירוג ←';
 }
-function showDemoQuestion(){
+function renderHostLiveQuestion(){
  const question=currentRoom?.quiz?.questions?.[currentQuestion];
  if(!question){toast('לא נמצאה פעילות בחידון');return}
  renderPlayQuestion(question,{participant:false});
@@ -1135,7 +1135,7 @@ async function startLiveGame(){
   await updateDoc(doc(db,'rooms',currentRoom.code),{
    status:'live',phase:'question',currentQuestion:0,activeQuestion:publicQuestionForRoom(currentRoom.quiz.questions[0]),startedAt:serverTimestamp()
   });
-  showPage('play');showDemoQuestion();
+  showPage('play');renderHostLiveQuestion();
  }catch(error){console.error(error);toast(firebaseErrorMessage(error))}
 }
 async function advanceLiveGame(){
@@ -1155,7 +1155,7 @@ async function advanceLiveGame(){
   await updateDoc(doc(db,'rooms',currentRoom.code),{
    phase:'question',currentQuestion:next,activeQuestion:publicQuestionForRoom(currentRoom.quiz.questions[next])
   });
-  showDemoQuestion();
+  renderHostLiveQuestion();
  }catch(error){console.error(error);toast(firebaseErrorMessage(error))}
 }
 $('startDemo').addEventListener('click',startLiveGame);
