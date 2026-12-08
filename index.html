@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#6c63ff"><title>QUIZZA – משחקים חכם, נהנים ביחד</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208-cloudinary-image-upload-v1">
+<link rel="stylesheet" href="styles.css?v=20261208-correct-answers-hotspot-picker-v2">
 </head>
 <body>
 <div class="app-shell">
@@ -76,6 +76,16 @@
             </label>
             <div id="questionMediaPreview" class="uploaded-image-preview" hidden></div>
             <small class="upload-status" id="questionMediaUploadStatus"></small>
+            <div id="questionHotspotField" class="answer-editor-section hotspot-editor-field" hidden>
+              <label class="field-label">הגדרת האזור הנכון בתמונה</label>
+              <p class="field-hint">גררי עם העכבר או האצבע מלמעלה למטה סביב האזור שנחשב לתשובה הנכונה. אפשר לגרור מחדש כדי לתקן.</p>
+              <div id="questionHotspotStage" class="hotspot-editor-stage" hidden>
+                <img id="questionHotspotImage" alt="תמונה לבחירת האזור הנכון" draggable="false">
+                <div id="questionHotspotSelection" class="hotspot-editor-selection" hidden></div>
+              </div>
+              <small id="questionHotspotStatus" class="upload-status">תחילה צרפו תמונה לשאלה.</small>
+              <button id="clearQuestionHotspot" class="btn btn-outline hotspot-clear" type="button">הסרת סימון האזור</button>
+            </div>
           </div>
           <div id="questionSecondMediaField" class="answer-editor-section" hidden>
             <label class="field-label" for="questionSecondMediaUrl">קישור לתמונה השנייה</label>
@@ -101,7 +111,7 @@
     <section class="page" id="page-results"><div class="results-wrap"><div class="trophy-large">🏆</div><span class="eyebrow">המשחק הסתיים</span><h1>איזה משחק נהדר!</h1><p>כך נראית חוויית הסיום של QUIZZA.</p><div class="podium"><div>🥈<b>מקום שני</b><small>דמות כחולה</small></div><div class="first">👑<b>מקום ראשון</b><small>דמות מנצחת</small></div><div>🥉<b>מקום שלישי</b><small>דמות סגולה</small></div></div><button class="btn btn-primary" data-go="home">חזרה לדף הבית</button></div></section>
   </main>
 </div>
-<div class="modal-backdrop" id="activityModal"><div class="modal"><button class="modal-close" id="closeModal">×</button><span class="eyebrow">בוחרים פעילות</span><h2>מה נוסיף לחידון?</h2><input class="field" id="activitySearch" placeholder="חיפוש סוג פעילות…"><div class="category-tabs" id="categoryTabs"><button class="selected" data-cat="all">הכול</button><button data-cat="knowledge">ידע</button><button data-cat="interactive">אינטראקטיבי</button><button data-cat="creative">יצירה ומדיה</button></div><div class="activity-picker" id="activityPicker"></div></div></div>
+<div class="modal-backdrop" id="activityModal" hidden aria-hidden="true"><div class="modal"><button class="modal-close" id="closeModal">×</button><span class="eyebrow">בוחרים פעילות</span><h2>מה נוסיף לחידון?</h2><input class="field" id="activitySearch" placeholder="חיפוש סוג פעילות…"><div class="category-tabs" id="categoryTabs"><button class="selected" data-cat="all">הכול</button><button data-cat="knowledge">ידע</button><button data-cat="interactive">אינטראקטיבי</button><button data-cat="creative">יצירה ומדיה</button></div><div class="activity-picker" id="activityPicker"></div></div></div>
 
 <div class="login-gate visible" id="loginGate">
   <div class="login-card">
@@ -139,5 +149,5 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=20261208-cloudinary-image-upload-v1"></script>
+<script type="module" src="app.js?v=20261208-correct-answers-hotspot-picker-v2"></script>
 </body></html>
