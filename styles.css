@@ -350,3 +350,21 @@
 .hotspot-clear{margin-top:8px;font-size:11px;padding:7px 10px}
 .hotspot-response-image{cursor:crosshair;outline:2px solid #857aff;outline-offset:2px}
 .correct-feedback{color:#168253;font-weight:800}
+
+/* Multiple correct hotspots */
+.hotspot-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+.hotspot-toolbar small{font-size:10px;color:var(--muted)}
+.hotspot-add{font-size:11px;padding:8px 12px}
+.hotspot-editor-stage.adding-hotspot{outline:2px dashed #6c63ff;outline-offset:3px}
+.hotspot-editor-selections{position:absolute;inset:0;pointer-events:none}
+.hotspot-editor-selection{position:absolute;border:2px solid #18a66b;background:#18a66b30;box-shadow:0 0 0 9999px #17152b18;border-radius:5px;pointer-events:none;display:flex;align-items:flex-start;justify-content:flex-start}
+.hotspot-editor-selection.is-selected{border:3px solid #645be8;background:#645be82a;z-index:2}
+.hotspot-marker-number{display:grid;place-items:center;min-width:21px;height:21px;padding:0 4px;border-radius:50%;background:#18a66b;color:#fff;font-size:11px;font-weight:900;transform:translate(-5px,-8px)}
+.hotspot-editor-selection.is-selected .hotspot-marker-number{background:#645be8}
+.hotspot-area-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:7px;margin:9px 0}
+.hotspot-area-list:empty{display:none}
+.hotspot-list-empty{font-size:10px;color:var(--muted);margin:3px 0}
+.hotspot-area-row{display:flex;align-items:center;gap:4px;border:1px solid #e7e5f0;border-radius:9px;padding:4px;background:#fff;min-width:0}
+.hotspot-area-row.selected{border-color:#766cf5;background:#f4f2ff}
+.hotspot-area-select{flex:1;min-width:0;border:0;background:transparent;text-align:right;padding:5px;font-size:11px;font-weight:800;color:var(--ink);cursor:pointer}
+.hotspot-area-remove{flex:0 0 25px;width:25px;height:25px;border:0;border-radius:7px;background:#fff0f1;color:#c6506b;font-size:17px;cursor:pointer}
