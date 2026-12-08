@@ -931,7 +931,7 @@ $('enterGame').addEventListener('click',async()=>{
 });
 
 function publicQuestionForRoom(question){
- const {correct,expectedAnswer,hotspots,hotspot,hotspotMediaUrl,points,explanation,solution,answerKey,...publicQuestion}=question||{};
+ const {correct,expectedAnswer,hotspots,hotspot,hotspotMediaUrl,points,explanation,solution,answerKey,pairs,correctPairs,...publicQuestion}=question||{};
  return publicQuestion;
 }
 function firebaseErrorMessage(error){
@@ -945,6 +945,7 @@ function liveResponseRef(questionIndex,uid){
  return doc(db,'rooms',currentRoom.code,'responses','q'+questionIndex+'_'+uid);
 }
 function renderPlayQuestion(item,{participant=false}={}){
+ $('playScoreboard').hidden=true;
  $('playProgress').textContent='פעילות '+(currentQuestion+1);
  $('playEmoji').textContent=item.emoji||'🧩';
  $('playType').textContent=item.name||'פעילות';
@@ -1049,7 +1050,7 @@ function subscribeParticipantToRoom(roomCode,uid){
    currentQuestion=Number(data.currentQuestion)||0;
    if(data.phase==='scores'){
     renderLiveScoreboard(data.publicLeaderboard||[]);
-    $('playMedia').hidden=true;$('playAnswers').hidden=true;$('playQuestion').textContent='סיימנו את הפעילות!';
+    $('playScoreboard').hidden=false;$('playMedia').hidden=true;$('playAnswers').hidden=true;$('playQuestion').textContent='סיימנו את הפעילות!';
     $('playType').textContent='דירוג ביניים';$('nextActivity').hidden=true;$('playScoreboard').hidden=false;showPage('play');return;
    }
    $('playScoreboard').hidden=true;$('playAnswers').hidden=false;$('nextActivity').hidden=true;
@@ -1064,7 +1065,7 @@ function subscribeParticipantToRoom(roomCode,uid){
 }
 function renderLiveScoreboard(players=[]){
  const list=$('playScoreboard');if(!list)return;
- list.replaceChildren();
+ list.hidden=false;list.replaceChildren();
  const title=document.createElement('h2');title.textContent='🏆 טבלת מובילים';list.append(title);
  if(!players.length){const empty=document.createElement('p');empty.textContent='עדיין אין ניקוד להצגה.';list.append(empty);return}
  players.slice().sort((a,b)=>(b.score||0)-(a.score||0)).forEach((player,index)=>{
@@ -1143,7 +1144,7 @@ async function advanceLiveGame(){
   if(currentRoom.phase!=='scores'){
    currentRoom.phase='scores';
    await updateDoc(doc(db,'rooms',currentRoom.code),{phase:'scores'});
-   renderLiveScoreboard(currentRoom.players||[]);$('nextActivity').textContent='הפעילות הבאה ←';return;
+   renderLiveScoreboard(currentRoom.players||[]);$('playQuestion').textContent='דירוג ביניים';$('playType').textContent='🏆 תוצאות הפעילות';$('playMedia').hidden=true;$('playAnswers').hidden=true;$('nextActivity').textContent='הפעילות הבאה ←';return;
   }
   const next=currentQuestion+1;
   if(next>=currentRoom.quiz.questions.length){
